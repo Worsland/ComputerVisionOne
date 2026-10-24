@@ -1,0 +1,62 @@
+# configs/config.yaml : PROPOSITION de P2, à valider par P1.
+# Les sections `cnn`, `ui` et `alarm` sont à P2 ; les autres sont à P1.
+# Les valeurs de P1 sont les « points de départ » du README (4.8), à calibrer
+# sur les vidéos maison ; elles ne sont là que pour que le code tourne.
+
+# ------------------------------------------------------------- P1
+preprocessing:
+  width: 640              # largeur de la frame de référence (px)
+  denoise: gaussian       # gaussian | bilateral | none
+  clahe: true             # CLAHE sur le canal L
+  clahe_clip: 2.0
+  clahe_grid: 8
+
+ear:
+  threshold: 0.21         # À CALIBRER (histogrammes ouvert/fermé, notebook 02)
+  smoothing_frames: 5     # moyenne glissante de 3 à 5 frames
+
+mar:
+  threshold: 0.6
+  yawn_min_s: 1.5
+
+head_pose:
+  yaw_max_deg: 30         # |yaw| au-dessus -> tête détournée (convention de signe à documenter)
+  pitch_min_deg: -20      # pitch en dessous -> tête vers le bas
+
+timing:
+  drowsy_closed_s: 2.0    # yeux fermés en continu -> SOMNOLENCE
+  distraction_s: 2.0      # tête détournée / baissée -> DISTRACTION
+  glance_max_s: 1.0       # regard plus bref = aucune alerte (rétroviseur)
+  face_lost_s: 2.0        # sans visage plus longtemps -> VISAGE_PERDU
+  perclos_window_s: 60
+  perclos_threshold: 0.15
+
+# ------------------------------------------------------------- P2
+cnn:
+  model_path: models/eye_cnn.keras
+  input_size: 32          # DOIT valoir cnn_model.SIZE (l'entraînement a eu lieu à 32)
+  threshold: 0.5          # P(fermé) au-dessus -> fermé ; à rechoisir sur la validation
+  # Côté du recadrage = crop_scale x distance entre les deux coins de l'œil.
+  # Les images MRL montrent l'œil entier avec le sourcil en haut : si le recadrage
+  # est trop serré (ou trop large) le CNN perd en précision. À ajuster en comparant
+  # visuellement nos crops avec reports/figures/mrl_exemples.png.
+  crop_scale: 1.8
+  use_clahe: false        # le CNN a été entraîné sur des images non égalisées
+
+ui:
+  show_landmarks: true    # contours des yeux et de la bouche
+  banner_blink_hz: 2.0    # clignotement du bandeau d'alerte
+  disclaimer: "Prototype d'aide à la prévention - non certifié"
+  colors_bgr:             # format OpenCV : (bleu, vert, rouge)
+    normal: [0, 200, 0]
+    somnolence: [0, 0, 255]
+    distraction: [0, 140, 255]
+    visage_perdu: [128, 128, 128]
+
+alarm:
+  enabled: true
+  volume: 0.6             # 0..1
+  min_gap_s: 3.0          # délai minimal entre deux sons
+  sample_rate: 22050
+  somnolence: {freq_hz: 880, duration_s: 0.4, repeats: 2}    # aigu, deux bips
+  distraction: {freq_hz: 440, duration_s: 0.25, repeats: 1}  # grave, un bip : son distinct

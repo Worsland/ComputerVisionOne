@@ -1,9 +1,11 @@
 # 😴 Détection de somnolence et de distraction du conducteur
 
 **Module INFO-CV401 : Vision par Ordinateur & Deep Learning**
-Projet de fin de module, équipe de 3 à 4 étudiants, Cycle Ingénieur Informatique (M1)
+Projet de fin de module, équipe de 3 étudiants, Cycle Ingénieur Informatique (M1)
 
-> Un système de vision par webcam qui surveille le visage d'un conducteur en temps réel, détecte les signes de fatigue (yeux fermés, bâillements, tête qui tombe ou regard détourné) et déclenche une alerte sonore et visuelle.
+> Un système de vision par webcam qui surveille le visage d'un conducteur en temps réel, détecte les signes de **somnolence** (yeux fermés, clignements anormaux, bâillements, tête qui tombe) et de **distraction** (tête ou regard détournés sur le côté ou vers le bas), affiche l'état du conducteur (*normal*, *somnolence suspectée* ou *distraction suspectée*) et déclenche une alerte sonore et visuelle.
+>
+> ⚠️ **Prototype d'aide à la prévention** : ce système ne remplace pas un dispositif de sécurité automobile certifié.
 
 ---
 
@@ -28,45 +30,61 @@ Projet de fin de module, équipe de 3 à 4 étudiants, Cycle Ingénieur Informat
 
 ## 1. Contexte et objectifs
 
-La somnolence au volant est l'une des causes majeures d'accidents graves sur autoroute. Les constructeurs équipent leurs véhicules de systèmes de surveillance du conducteur, et ils sont obligatoires sur les véhicules neufs vendus dans l'UE depuis juillet 2024.
+La somnolence et la distraction au volant sont parmi les causes majeures d'accidents graves. Les constructeurs équipent leurs véhicules de systèmes de surveillance du conducteur, et ils sont obligatoires sur les véhicules neufs vendus dans l'UE depuis juillet 2024.
 
-**Notre mission :** concevoir un prototype de système de surveillance directe du conducteur (par caméra), l'évaluer rigoureusement, et comparer deux approches :
+**Notre mission :** concevoir un prototype de système de surveillance directe du conducteur (par caméra embarquée ou webcam), capable de détecter en temps réel les signes de **somnolence** et les comportements de **distraction**, l'évaluer rigoureusement, et comparer deux approches pour estimer l'état des yeux :
 
 | Approche | Principe |
 |---|---|
 | **Classique / géométrique** | Landmarks du visage, puis calcul de ratios géométriques (EAR, MAR), angles de la tête, seuils |
-| **Deep learning** | CNN léger qui classe directement l'image de l'œil en *ouvert* ou *fermé* |
+| **Deep learning** | CNN léger qui classe directement l'image de l'œil en *ouvert* ou *fermé* (option : CNN de comportement pour repérer l'usage du téléphone) |
+
+**Démarche recommandée :** commencer par la **somnolence** (phase 1), puis ajouter la **distraction** (phase 2). Une première version fondée sur des indicateurs géométriques du visage et une analyse temporelle suffit à produire un système complet ; le CNN apporte la comparaison attendue dans ce module de deep learning.
+
+> ⚠️ **Avertissement.** Ce projet est un prototype d'aide à la prévention. Il ne remplace pas un dispositif de sécurité automobile certifié et n'a pas été validé en conditions réelles de conduite. Cette limite doit apparaître dans le README, l'interface, le rapport et la soutenance.
 
 **Objectifs mesurables :**
 
-- Détecter les yeux fermés avec un **rappel supérieur à 90 %** sur le jeu de test.
-- Déclencher l'alerte quand les yeux restent fermés **plus de 2 secondes**.
+- Détecter les yeux fermés avec un **rappel supérieur à 90 %** sur le jeu de test du classifieur d'œil.
+- **Somnolence** : déclencher l'alerte quand les yeux restent fermés **plus de 2 secondes** ; un clignement normal (0,1 à 0,4 s) ne doit jamais déclencher l'alarme ; mesurer aussi la fréquence des clignements et les bâillements.
+- **Distraction** : déclencher l'alerte quand la tête (ou le regard) reste détournée sur le côté ou vers le bas **plus de 2 secondes** ; un coup d'œil bref au rétroviseur ne doit rien déclencher (seuils à valider sur vos données).
+- **Fusion temporelle** : afficher un état du conducteur (normal, somnolence suspectée, distraction suspectée) calculé sur plusieurs frames pour limiter les fausses alertes.
 - Fonctionner en temps réel, **au moins 15 FPS sur CPU**.
-- Comparer EAR contre CNN avec des métriques chiffrées (accuracy, précision, rappel, F1, matrice de confusion, courbe ROC).
-- Analyser la robustesse : lunettes, faible luminosité, angle de la tête.
+- Évaluer avec le **F1-score, le rappel, le taux de fausses alertes (par minute) et le délai de détection**, et comparer EAR contre CNN avec des métriques chiffrées (accuracy, précision, rappel, F1, matrice de confusion, courbe ROC).
+- Analyser la robustesse : **éclairage, lunettes, mouvements de tête**.
 
 ---
 
 ## 2. Fonctionnalités
 
-**Socle obligatoire (à terminer en priorité)**
+**Phase 1 : somnolence (socle obligatoire, à terminer en priorité)**
 
-- [ ] Lecture de la webcam ou d'un fichier vidéo
+- [ ] Acquisition vidéo : lecture de la webcam ou d'un fichier vidéo
 - [ ] Prétraitement : débruitage, CLAHE, normalisation de l'éclairage
-- [ ] Détection du visage et de 468 landmarks (MediaPipe Face Mesh)
+- [ ] Détection et suivi du visage, 478 landmarks (MediaPipe Face Landmarker)
 - [ ] Calcul de l'**EAR** (yeux) et du **MAR** (bouche)
-- [ ] CNN œil ouvert/fermé entraîné par l'équipe
-- [ ] Machine à états temporelle : alerte si yeux fermés plus de 2 s
-- [ ] Interface OpenCV : boîtes vertes/rouges, jauges, compteurs, alarme sonore
+- [ ] Détection des **yeux fermés pendant une durée anormale** : alerte si plus de 2 s
+- [ ] **Fréquence et durée des clignements**, **bâillements** (MAR élevé et durée) avec compteur par minute
+- [ ] CNN œil ouvert/fermé entraîné par l'équipe, comparé à l'EAR
+- [ ] Machine à états temporelle (lissage, hystérésis) et alarme sonore non bloquante
+- [ ] Interface OpenCV : état du conducteur, boîtes vertes/rouges, jauges, compteurs
 - [ ] Évaluation chiffrée : EAR contre CNN
+
+**Phase 2 : distraction (obligatoire, une fois la phase 1 stable)**
+
+- [ ] **Pose de la tête** (yaw/pitch/roll) par `solvePnP`
+- [ ] Détection d'une **tête ou d'un regard détourné de façon prolongée** (côtés, vers le bas) : alerte si plus de 2 s
+- [ ] **Fusion temporelle** des indicateurs de somnolence et de distraction : trois états, priorités, gestion du « visage perdu »
+- [ ] Évaluation du système complet : F1, rappel, fausses alertes par minute, délai de détection
+- [ ] Étude de robustesse : éclairage, lunettes, mouvements de tête, avec et sans CLAHE
 
 **Extensions (si le temps le permet, par ordre de valeur)**
 
+- [ ] **Hochements de tête** (chute du pitch) comme indice d'endormissement
 - [ ] Score **PERCLOS** sur fenêtre glissante de 60 s
-- [ ] Détection de **bâillements** et comptage par minute
-- [ ] **Pose de la tête** (yaw/pitch/roll) pour détecter la distraction
-- [ ] **Calibration automatique** de 10 secondes au démarrage (seuil personnalisé)
-- [ ] Étude de robustesse (lunettes, faible luminosité, flou)
+- [ ] **Calibration automatique** de 10 secondes au démarrage (seuil EAR personnalisé)
+- [ ] **Direction du regard** à partir des points de l'iris (indices 468 à 477)
+- [ ] **Comportement téléphone** : CNN entraîné sur State Farm, uniquement si les données et les annotations le permettent
 - [ ] Interface Streamlit avec journal des événements et graphiques
 
 ---
@@ -74,35 +92,47 @@ La somnolence au volant est l'une des causes majeures d'accidents graves sur aut
 ## 3. Architecture du pipeline
 
 ```
- Webcam / Vidéo
-      │
-      ▼
-┌──────────────────┐
-│ 1. Prétraitement │  redimensionnement, débruitage gaussien,
-│                  │  CLAHE sur canal L (Lab)
-└────────┬─────────┘
-         ▼
-┌──────────────────┐
-│ 2. Détection     │  MediaPipe Face Mesh : visage + 468 landmarks
-│    du visage     │  (repli : Haar cascade si échec)
-└────────┬─────────┘
-         ▼
-┌─────────────────────────────────────────────┐
-│ 3. Extraction de caractéristiques           │
-│  ├─ EAR (œil gauche et droit) ──────────┐   │
-│  ├─ MAR (bouche)                        │   │
-│  ├─ Pose de la tête (solvePnP)          │   │
-│  └─ Recadrage des yeux ──► CNN ─────────┤   │
-└─────────────────────────────────────────┼───┘
-                                          ▼
-                              ┌────────────────────┐
-                              │ 4. Machine à états │  fenêtre glissante,
-                              │    temporelle      │  PERCLOS, durées, seuils
-                              └─────────┬──────────┘
-                                        ▼
-                              ┌────────────────────┐
-                              │ 5. Alerte + UI     │  overlay, son, journal
-                              └────────────────────┘
+ Webcam / Vidéo (visage et haut du corps du conducteur)
+                              │
+                              ▼
+┌──────────────────────────────────────────────────────────┐
+│ 1. Acquisition vidéo + prétraitement                     │
+│    redimensionnement, débruitage, CLAHE (canal L)        │
+└──────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌──────────────────────────────────────────────────────────┐
+│ 2. Détection et suivi du visage                          │
+│    MediaPipe Face Landmarker (mode vidéo), 478 points    │
+│    repli : Haar cascade si échec                         │
+└──────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌──────────────────────────────────────────────────────────┐
+│ 3. Indicateurs de SOMNOLENCE (phase 1)                   │
+│    ├─ EAR : fermeture des yeux, durée, clignements       │
+│    ├─ MAR : bâillements                                  │
+│    ├─ Recadrage des yeux ──► CNN (option --mode cnn)     │
+│    └─ Hochements de tête (chute du pitch)                │
+├──────────────────────────────────────────────────────────┤
+│ 4. Indicateurs de DISTRACTION (phase 2)                  │
+│    ├─ Pose de la tête (solvePnP) : yaw, pitch, roll      │
+│    ├─ Tête ou regard détourné (côtés, vers le bas)       │
+│    └─ Option : comportement téléphone (CNN State Farm)   │
+└──────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌──────────────────────────────────────────────────────────┐
+│ 5. Fusion temporelle                                     │
+│    lissage, hystérésis, durées minimales, PERCLOS        │
+│    états : normal / somnolence / distraction             │
+└──────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌──────────────────────────────────────────────────────────┐
+│ 6. Système d'alerte et interface                         │
+│    état affiché, alarme sonore, journal                  │
+└──────────────────────────────────────────────────────────┘
 ```
 
 ---
@@ -135,7 +165,11 @@ Pourcentage de temps pendant lequel les yeux sont fermés (au moins 80 % de ferm
 
 ### 4.4 Pose de la tête
 
-On associe six points 2D du visage (bout du nez, menton, coins des yeux, coins de la bouche) à un modèle 3D générique, puis `cv2.solvePnP` donne la rotation de la tête. On en déduit les angles yaw (gauche/droite), pitch (haut/bas) et roll. Un pitch qui chute ou un yaw élevé maintenu indiquent une tête qui tombe ou un regard détourné.
+On associe six points 2D du visage (bout du nez, menton, coins des yeux, coins de la bouche) à un modèle 3D générique, puis `cv2.solvePnP` donne la rotation de la tête. On en déduit les angles yaw (gauche/droite), pitch (haut/bas) et roll. Un |yaw| élevé maintenu indique une tête ou un regard détourné sur le côté ; un pitch fortement négatif maintenu indique une tête ou un regard vers le bas (téléphone, objet) ; une chute rapide du pitch suivie d'un redressement est typique d'un hochement de tête (micro-sommeil).
+
+Points de départ à valider sur vos vidéos : |yaw| supérieur à environ 30°, pitch inférieur à environ -20° (le signe dépend de votre convention : documentez-la). Le Face Landmarker peut aussi fournir une matrice de transformation faciale, utile pour **vérifier** votre `solvePnP`.
+
+**Attention :** quand la tête est très tournée, l'EAR devient peu fiable (l'œil est vu de profil). La machine à états ne doit pas en conclure « yeux fermés » dans ce cas.
 
 ### 4.5 CLAHE
 
@@ -147,36 +181,77 @@ On associe six points 2D du visage (bout du nez, menton, coins des yeux, coins d
 - Architecture indicative : 3 blocs `Conv2D + ReLU + MaxPooling`, `Dropout(0.3 à 0.5)`, `Dense(64)`, `Dense(1, sigmoid)`.
 - Perte : `binary_crossentropy`. Augmentation : rotations légères, variations de luminosité, flou léger.
 
+### 4.7 Clignements et hochements de tête
+
+Un clignement est une baisse de l'EAR sous le seuil pendant quelques frames consécutives, suivie d'une réouverture ; il dure typiquement 0,1 à 0,4 s. On en tire la **fréquence** (clignements par minute) et la **durée moyenne**. Avec la fatigue, les clignements ont tendance à devenir plus longs et plus lents, et de vraies fermetures prolongées apparaissent. Ces mesures sont des indices, à interpréter sur une fenêtre de temps, pas image par image.
+
+### 4.8 Fusion temporelle et états du conducteur
+
+Chaque indicateur est instable image par image ; on les combine donc sur plusieurs frames (moyenne glissante de 3 à 5 frames, hystérésis, durée minimale) pour décider d'un état. Valeurs ci-dessous : points de départ à valider expérimentalement.
+
+| Indicateur | Condition | État |
+|---|---|---|
+| Yeux fermés en continu | EAR sous le seuil pendant plus de 2 s | Somnolence suspectée |
+| PERCLOS (extension) | supérieur à environ 0,15 sur 60 s | Somnolence suspectée |
+| Bâillement | MAR supérieur à environ 0,6 pendant plus de 1,5 s, répété | Indice de somnolence |
+| Clignements | durée moyenne en hausse, fermetures prolongées | Indice de somnolence |
+| Hochement de tête (extension) | chute du pitch répétée | Indice de somnolence |
+| Tête détournée | \|yaw\| supérieur à environ 30° pendant plus de 2 s | Distraction suspectée |
+| Tête ou regard vers le bas | pitch inférieur à environ -20° pendant plus de 2 s | Distraction suspectée |
+| Visage perdu | aucun visage pendant plus de 2 s | Traité comme suspect, à documenter |
+
+Règles de décision à écrire explicitement :
+
+- **Priorité** : la somnolence l'emporte sur la distraction (c'est le risque le plus grave) ; les deux peuvent être affichés.
+- **Tête baissée** : yeux fermés → somnolence ; yeux ouverts → distraction.
+- **Regard bref** (rétroviseur, moins de 1 s) : aucune alerte, d'où la durée minimale.
+- **Fiabilité** : si |yaw| est grand, ne pas évaluer l'EAR.
+- **Sortie** : un état parmi `NORMAL`, `SOMNOLENCE_SUSPECTEE`, `DISTRACTION_SUSPECTEE` (et éventuellement `VISAGE_PERDU`), plus les valeurs brutes pour l'affichage.
+
 ---
 
 ## 5. Données
 
 | Jeu de données | Usage | Remarque |
 |---|---|---|
-| **MRL Eye Dataset** | Entraînement/test du CNN œil ouvert/fermé | Plus de 80 000 images d'yeux, plusieurs sujets, avec ou sans lunettes, plusieurs conditions d'éclairage |
-| **YawDD** | Évaluation des bâillements | Vidéos de conducteurs, avec accès sur demande ou via Kaggle selon la version |
+| **MRL Eye Dataset** | Entraînement/test du CNN œil ouvert/fermé (images) | Plus de 80 000 images d'yeux, plusieurs sujets, avec ou sans lunettes, plusieurs conditions d'éclairage |
+| **YawDD** ([IEEE DataPort](https://ieee-dataport.org/documents/yawdd-yawning-detection-dataset)) | Évaluation des bâillements (MAR) | Vidéos de conducteurs ; vérifier les conditions d'accès (connexion IEEE DataPort) |
+| **NTHU-DDD** ([page du jeu](https://cv.cs.nthu.edu.tw/php/callforpaper/datasets/DDD/)) | Évaluation de la somnolence au niveau vidéo | L'accès peut nécessiter une demande : à lancer dès la semaine 1 ; prévoir un plan B si l'accès tarde |
+| **State Farm Distracted Driver** ([Kaggle](https://www.kaggle.com/c/state-farm-distracted-driver-detection)) | Option : classifier des comportements de distraction (téléphone, etc.) | Compte Kaggle et acceptation des règles ; 10 classes, fichier `driver_imgs_list.csv` avec l'identifiant du conducteur ; la vue (caméra latérale) diffère d'une webcam frontale |
 | **Vos propres vidéos** | Évaluation finale du système complet | **Indispensable** : l'équipe se filme dans des scénarios annotés |
 
-> ⚠️ Vérifiez l'accès et les licences de chaque jeu de données, et téléchargez-les dès la semaine 1.
+> ⚠️ Vérifiez l'accès et les licences de chaque jeu de données, et téléchargez-les dès la semaine 1. Le projet doit rester réalisable même si NTHU-DDD ou YawDD sont inaccessibles : MRL et vos vidéos suffisent pour le socle.
 
-**Règle d'or : découpez train/validation/test PAR SUJET** (une personne ne doit apparaître que dans un seul sous-ensemble). Sinon le CNN mémorise les visages et votre accuracy est artificiellement gonflée. Le nom des fichiers MRL contient l'identifiant du sujet.
+**Règle d'or : découpez train/validation/test PAR SUJET** (une personne ne doit apparaître que dans un seul sous-ensemble). Sinon le CNN mémorise les visages et votre accuracy est artificiellement gonflée. Le nom des fichiers MRL contient l'identifiant du sujet ; pour State Farm, utilisez `driver_imgs_list.csv`.
 
 ### Jeu de test maison (scénarios à filmer)
 
-Chaque membre se filme environ 1 minute dans les situations suivantes :
+Chaque membre se filme en prises courtes (quelques minutes au total) dans les situations suivantes :
 
 | # | Scénario | Résultat attendu |
 |---|---|---|
-| 1 | Conduite normale, regard devant | Aucune alerte |
+| 1 | Conduite normale, regard devant | État normal, aucune alerte |
 | 2 | Clignements naturels | Aucune alerte |
-| 3 | Yeux fermés 3 secondes | Alerte somnolence |
+| 3 | Yeux fermés 3 secondes | Somnolence suspectée, alarme |
 | 4 | Bâillement | Détection de bâillement |
-| 5 | Tête qui tombe vers l'avant | Alerte distraction |
-| 6 | Regard tourné sur le côté plus de 2 s | Alerte distraction |
-| 7 | Avec lunettes | Comportement identique à 1, 2, 3 |
-| 8 | Lumière faible | Comportement identique à 1, 2, 3 |
+| 5 | Tête qui tombe vers l'avant, yeux fermés | Somnolence suspectée |
+| 6 | Coup d'œil bref au rétroviseur (moins de 1 s) | Aucune alerte |
+| 7 | Tête tournée sur le côté plus de 2 s | Distraction suspectée |
+| 8 | Regard vers le bas plus de 2 s (téléphone simulé) | Distraction suspectée |
+| 9 | Mouvements de tête modérés, yeux ouverts | Aucune fausse alerte de somnolence |
+| 10 | Avec lunettes | Comportement identique à 1, 2, 3, 7, 8 |
+| 11 | Lumière faible | Comportement identique à 1, 2, 3, 7, 8 |
 
-Annotez à la main les instants de début et de fin de chaque événement (fichier CSV). Cela fournit la vérité terrain pour mesurer les alertes manquées et les fausses alarmes.
+Annotez à la main les instants de début et de fin de chaque événement dans un fichier CSV **au format commun** de l'équipe, par exemple :
+
+```
+debut_s,fin_s,type
+12.0,15.5,yeux_fermes
+30.2,31.8,baillement
+45.0,48.0,tete_cote
+```
+
+Types suggérés : `yeux_fermes`, `baillement`, `hochement`, `tete_cote`, `regard_bas`. Les passages sans événement servent à compter les fausses alarmes. Cela fournit la vérité terrain pour mesurer les alertes manquées, les fausses alarmes et le délai de détection.
 
 ---
 
@@ -194,23 +269,27 @@ drowsiness-detection/
 │   ├── raw/
 │   └── processed/
 ├── models/
-│   └── eye_cnn.keras        # modèle entraîné
+│   ├── eye_cnn.keras        # modèle entraîné
+│   └── face_landmarker.task # modèle MediaPipe (téléchargé)
 ├── notebooks/
 │   ├── 01_exploration.ipynb
 │   ├── 02_ear_threshold.ipynb
-│   └── 03_cnn_training.ipynb
+│   ├── 03_cnn_training.ipynb
+│   └── 04_distraction_statefarm.ipynb   # optionnel
 ├── src/
 │   ├── preprocessing.py     # débruitage, CLAHE, normalisation
-│   ├── landmarks.py         # MediaPipe, indices des yeux/bouche
-│   ├── features.py          # EAR, MAR, pose de la tête
+│   ├── landmarks.py         # MediaPipe Face Landmarker, indices yeux/bouche
+│   ├── features.py          # EAR, MAR, clignements, pose de la tête
 │   ├── cnn_model.py         # architecture Keras
 │   ├── train_cnn.py         # entraînement
-│   ├── state_machine.py     # logique temporelle, PERCLOS, alertes
+│   ├── state_machine.py     # logique temporelle, fusion, états, alertes
 │   ├── alarm.py             # son
 │   ├── ui.py                # overlay OpenCV
-│   └── evaluate.py          # métriques, matrices de confusion
+│   ├── evaluate.py          # métriques du classifieur d'œil
+│   └── evaluate_events.py   # métriques événementielles (vidéos annotées)
 ├── tests/
-│   └── test_features.py
+│   ├── test_features.py
+│   └── test_state_machine.py
 ├── reports/
 │   ├── figures/
 │   └── rapport.pdf
@@ -255,7 +334,7 @@ streamlit        # optionnel
 pytest           # optionnel
 ```
 
-> Fixez les versions exactes avec `pip freeze` une fois que tout fonctionne, pour garantir la reproductibilité. MediaPipe évolue vite : si l'API `solutions.face_mesh` n'est pas disponible dans votre version, utilisez l'API `FaceLandmarker` (Tasks).
+> Fixez les versions exactes avec `pip freeze` une fois que tout fonctionne, pour garantir la reproductibilité. Ce projet utilise l'API **Face Landmarker (Tasks)** de MediaPipe : téléchargez le fichier `face_landmarker.task` depuis la documentation officielle, placez-le dans `models/` et utilisez le mode vidéo pour bénéficier du suivi. L'ancienne API `solutions.face_mesh` est à éviter, car elle n'est plus la voie recommandée.
 
 ### Lancer la démonstration (1 ligne)
 
@@ -291,13 +370,13 @@ cap.release()
 
 **Objectif : une webcam qui affiche le visage, les landmarks et l'EAR en direct.**
 
-1. **Télécharger les données** (MRL Eye Dataset, éventuellement YawDD) et explorer : nombre d'images par classe, par sujet, exemples visuels, déséquilibre de classes. *(Notebook `01_exploration`.)*
+1. **Télécharger les données** (MRL Eye Dataset en priorité ; YawDD, NTHU-DDD et State Farm selon l'accès, faire les demandes dès maintenant) et explorer : nombre d'images par classe, par sujet, exemples visuels, déséquilibre de classes. *(Notebook `01_exploration`.)*
 2. **Écrire `preprocessing.py`** :
    - redimensionnement de la frame (par exemple largeur 640 px) ;
    - débruitage `cv2.GaussianBlur` (essayer aussi `cv2.bilateralFilter`) ;
    - conversion BGR vers Lab, CLAHE sur le canal L (`cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8,8))`), retour en BGR ;
    - **comparer visuellement avant/après** sur une image sombre et une image en contre-jour (figure pour le rapport).
-3. **Écrire `landmarks.py`** : initialiser MediaPipe Face Mesh (`refine_landmarks=True`) et renvoyer les coordonnées en pixels. Indices couramment utilisés :
+3. **Écrire `landmarks.py`** : initialiser le **MediaPipe Face Landmarker** en mode vidéo (`num_faces=1`) et renvoyer les 478 points en coordonnées pixels, ou « visage perdu » proprement. Les points de l'iris (468 à 477) sont disponibles pour une extension. Indices couramment utilisés (à vérifier en les dessinant sur l'image) :
 
 ```python
 # Indices MediaPipe Face Mesh (ordre p1, p2, p3, p4, p5, p6)
@@ -331,9 +410,9 @@ def mouth_aspect_ratio(top, bottom, left, right):
 
 ---
 
-### Semaines 3-4 : Jalon 2, CNN, classifieur et évaluation
+### Semaines 3-4 : Jalon 2, CNN, classifieur, évaluation et somnolence temporelle
 
-**Objectif : deux détecteurs d'œil fermé (EAR et CNN) comparés sur le même jeu de test.**
+**Objectif : deux détecteurs d'œil fermé (EAR et CNN) comparés sur le même jeu de test, et une alerte de somnolence complète en direct (phase 1 terminée).**
 
 1. **Préparer le jeu du CNN** (`train_cnn.py`) :
    - lire les images d'yeux MRL, niveaux de gris, redimensionnement 24×24 ou 32×32 ;
@@ -347,34 +426,35 @@ def mouth_aspect_ratio(top, bottom, left, right):
 7. **Tableau comparatif** : EAR contre CNN (accuracy, rappel, F1, temps d'inférence par image, FPS).
 8. **Analyse des échecs** : sauvegarder des exemples d'erreurs (faux positifs et faux négatifs) et chercher les causes (lunettes, reflets, yeux plissés, regard vers le bas).
 9. **Intégrer le CNN dans la démo** : recadrer chaque œil selon les landmarks, prédire, option `--mode cnn`.
+10. **Machine à états de somnolence v1** (`state_machine.py`) : état `ouvert`/`fermé` par frame avec **hystérésis** et lissage (3 à 5 frames), chronomètre de fermeture continue, **alerte si supérieure à 2 s** ; un clignement normal ne déclenche jamais l'alerte. Tests unitaires sur des séquences synthétiques (`tests/test_state_machine.py`).
+11. **Indicateurs complémentaires** : fréquence et durée des clignements, bâillements (MAR supérieur au seuil pendant plus de 1,5 s, compteur par minute). Fixer le seuil MAR sur YawDD ou sur vos vidéos.
+12. **Alarme et interface v1** (`alarm.py`, `ui.py`) : son non bloquant, état affiché (normal / somnolence suspectée), boîte verte/rouge, EAR, MAR, FPS.
 
-**Critère de sortie du jalon 2 :** modèle entraîné et sauvegardé, tableau comparatif chiffré, matrices de confusion, courbes d'apprentissage.
+**Critère de sortie du jalon 2 :** modèle entraîné et sauvegardé, tableau comparatif chiffré, matrices de confusion, courbes d'apprentissage, alerte de somnolence à 2 s fonctionnelle en direct, vidéos maison annotées.
 
 ---
 
-### Semaines 5-6 : Jalon 3, logique temporelle, interface, évaluation globale
+### Semaines 5-6 : Jalon 3, distraction, fusion temporelle, évaluation globale
 
-**Objectif : un système complet, une démo fiable et un rapport.**
+**Objectif : un système complet qui distingue somnolence et distraction, une démo fiable et un rapport.**
 
-1. **Machine à états** (`state_machine.py`) :
-   - `ouvert` / `fermé` par frame avec **hystérésis** et lissage (moyenne glissante sur 3 à 5 frames) pour éviter le scintillement ;
-   - chronomètre de fermeture continue : **alerte si supérieure à 2 s** ;
-   - PERCLOS sur fenêtre glissante de 60 s ;
-   - détection de bâillement : MAR supérieur au seuil pendant plus de 1,5 s ;
-   - distraction : |yaw| ou pitch hors limites pendant plus de 2 s.
-2. **Calibration** (extension recommandée) : pendant les 10 premières secondes, demander de regarder la route yeux ouverts, calculer l'EAR moyen, définir le seuil à environ 75 % de cette valeur.
-3. **Alarme** (`alarm.py`) : bip via `pygame.mixer`, déclenché dans un thread ou de façon non bloquante, avec un délai minimal entre deux alertes.
-4. **Interface** (`ui.py`) :
-   - boîte autour du visage, **verte** (conducteur vigilant) ou **rouge** (alerte active) ;
+1. **Pose de la tête** (`features.py`) : `solvePnP` sur six points, angles yaw/pitch/roll, lissage, convention de signe documentée. Vérifier les angles en bougeant la tête face à la caméra (et, si possible, contre la matrice de transformation du Face Landmarker). Tracer yaw et pitch dans le temps sur vos vidéos pour **choisir les seuils**.
+2. **Distraction** (`state_machine.py`) : |yaw| au-dessus du seuil pendant plus de 2 s, ou pitch vers le bas pendant plus de 2 s. Un regard bref (rétroviseur) ne déclenche rien. Ne pas évaluer l'EAR quand |yaw| est grand.
+3. **Fusion temporelle** : combiner les indicateurs de somnolence et de distraction en trois états avec les priorités de la section 4.8 (somnolence prioritaire, tête baissée yeux fermés = somnolence), gérer le cas « visage perdu ». Extensions : hochements de tête, PERCLOS sur 60 s.
+4. **Calibration** (extension recommandée) : pendant les 10 premières secondes, demander de regarder la route yeux ouverts, calculer l'EAR moyen, définir le seuil à environ 75 % de cette valeur.
+5. **Alarme et interface** (`alarm.py`, `ui.py`), version complète :
+   - boîte autour du visage : **verte** (normal), **rouge** (somnolence suspectée), **orange** (distraction suspectée) ;
    - contours des yeux et de la bouche ;
-   - valeurs EAR, MAR, PERCLOS, durée de fermeture, FPS ;
-   - bandeau « ⚠ SOMNOLENCE DÉTECTÉE » clignotant ;
+   - valeurs EAR, MAR, yaw, pitch, PERCLOS, durée de fermeture, FPS ;
+   - bandeau clignotant « ⚠ SOMNOLENCE SUSPECTÉE » ou « ⚠ DISTRACTION SUSPECTÉE », avec un son distinct ;
+   - mention « Prototype d'aide à la prévention » ;
    - touches : `q` quitter, `m` changer de mode (EAR/CNN), `c` recalibrer.
-5. **Évaluation du système complet** : rejouer les vidéos maison annotées et calculer, par scénario, les alertes détectées, les alertes manquées, les fausses alarmes par minute, le délai de détection et les FPS.
-6. **Étude de robustesse** : mesurer les performances avec lunettes, en faible luminosité, avec et sans CLAHE (montre l'intérêt du prétraitement), avec flou artificiel.
-7. **Finalisation du code** : PEP8 (`flake8` ou `black`), docstrings, `README` testé sur une machine propre, `requirements.txt` figé.
-8. **Rapport** (6 à 10 pages) et **diapositives** (voir section 11).
-9. **Répétitions** de la soutenance chronométrées (20 min), avec une vidéo de secours de la démo.
+6. **Évaluation du système complet** (`evaluate_events.py`) : rejouer les vidéos maison annotées et calculer, par scénario et par type (somnolence, distraction) : rappel, précision et F1 au niveau événement, **fausses alarmes par minute**, **délai de détection**, FPS. Si l'accès le permet, évaluer aussi un sous-ensemble de NTHU-DDD.
+7. **Étude de robustesse** : mesurer les performances avec lunettes, en faible luminosité, avec des **mouvements de tête**, avec et sans CLAHE (montre l'intérêt du prétraitement), avec flou artificiel.
+8. **Option téléphone** : CNN de comportement sur State Farm (split par conducteur), à intégrer seulement si les résultats sont convaincants.
+9. **Finalisation du code** : PEP8 (`flake8` ou `black`), docstrings, `README` testé sur une machine propre, `requirements.txt` figé.
+10. **Rapport** (6 à 10 pages) et **diapositives** (voir section 11), avec une section sur les limites du système.
+11. **Répétitions** de la soutenance chronométrées (20 min), avec une vidéo de secours de la démo.
 
 ---
 
@@ -383,11 +463,20 @@ def mouth_aspect_ratio(top, bottom, left, right):
 | Niveau | Jeu de test | Métriques |
 |---|---|---|
 | Classifieur d'œil (EAR et CNN) | MRL, split par sujet | Accuracy, précision, rappel, F1, matrice de confusion, ROC/AUC |
-| Détection d'événements (système) | Vidéos maison annotées | Rappel des alertes, fausses alarmes par minute, délai de détection |
+| Bâillements | YawDD ou vidéos maison | Rappel, fausses détections par minute |
+| Somnolence (système) | Vidéos maison annotées, NTHU-DDD si accessible | Rappel, F1 événementiel, fausses alertes par minute, délai de détection |
+| Distraction (système) | Vidéos maison annotées | Rappel, F1 événementiel, fausses alertes par minute, délai de détection |
 | Performance | Machine de démo | FPS moyen, latence par frame, répartition du temps par étape |
-| Robustesse | Scénarios lunettes / faible lumière / flou | Variation de F1 avec et sans CLAHE |
+| Robustesse | Éclairage, lunettes, mouvements de tête, flou | Variation du F1 et du rappel, avec et sans CLAHE |
 
-**Pour la sécurité, le rappel est plus important que la précision** sur la classe « yeux fermés » : une somnolence manquée est plus grave qu'une fausse alarme. Discutez ce compromis dans le rapport.
+**Définitions à fixer et à écrire dans le rapport (niveau événement) :**
+
+- un événement annoté est **détecté** si une alerte du bon type démarre entre son début et sa fin plus une marge (par exemple 1 s) ;
+- une alerte hors de tout événement est une **fausse alerte** ; on la rapporte **par minute de vidéo** ;
+- le **délai de détection** est le temps entre le début de l'événement annoté et le début de l'alerte (il ne peut pas être inférieur à la durée minimale de 2 s) ;
+- le rappel, la précision et le F1 se calculent à partir de ces comptes.
+
+**Pour la sécurité, le rappel est plus important que la précision** : une somnolence manquée est plus grave qu'une fausse alarme. Mais un taux de fausses alertes élevé pousse le conducteur à désactiver le système. Discutez ce compromis dans le rapport.
 
 **Résultats à présenter (figures du rapport) :**
 
@@ -396,21 +485,23 @@ def mouth_aspect_ratio(top, bottom, left, right):
 3. Courbes loss/accuracy du CNN
 4. Matrices de confusion EAR et CNN
 5. Courbes ROC superposées
-6. Tableau des performances par scénario maison
-7. Exemples d'échecs commentés
+6. Yaw et pitch dans le temps avec les seuils de distraction
+7. Tableau des métriques événementielles par scénario maison
+8. Exemples d'échecs commentés
 
 ---
 
 ## 10. Répartition des rôles
 
-| Membre | Rôle (guide) | Responsabilités dans ce projet |
-|---|---|---|
-| **A** | Données, débruitage, espaces couleur, prétraitement | Téléchargement et exploration des données, split par sujet, `preprocessing.py`, CLAHE, étude de robustesse à l'éclairage, enregistrement et annotation des vidéos maison |
-| **B** | Algorithmes de segmentation et géométrie | `landmarks.py`, `features.py` (EAR, MAR, pose de la tête), choix des seuils, PERCLOS, calibration |
-| **C** | Modèle de classification | `cnn_model.py`, `train_cnn.py`, courbes d'apprentissage, métriques du classifieur, comparaison EAR/CNN |
-| **D** | Interface, temps réel, métriques, rapport | `state_machine.py`, `alarm.py`, `ui.py`, `main.py`, mesure des FPS, assemblage du rapport et des diapositives |
+Équipe de **3 membres**. Chaque module a un responsable clair ; les points d'interface (format des landmarks, fonctions `eye_aspect_ratio` et `head_pose`, fonction de prédiction du CNN, états du conducteur, clés de `config.yaml`, format des CSV d'annotation) sont fixés dès la semaine 1.
 
-*À 3 membres : A et B fusionnent leurs tâches de données et de caractéristiques en gardant un responsable clair par module.*
+| Membre | Rôle | Responsabilités dans ce projet |
+|---|---|---|
+| **A** | Vision classique : prétraitement, landmarks, géométrie | `preprocessing.py` (débruitage, CLAHE), `landmarks.py`, `features.py` (EAR, MAR, clignements, **pose de la tête**), tests unitaires, choix des seuils EAR, MAR et yaw/pitch, calibration, évaluation de l'EAR comme classifieur, étude de robustesse (lunettes, lumière, mouvements de tête, avec/sans CLAHE) |
+| **B** | Données et deep learning | Téléchargement et exploration des données (MRL, YawDD, NTHU-DDD, State Farm), split par sujet, `cnn_model.py`, `train_cnn.py`, `evaluate.py` (métriques, matrices de confusion, ROC), recadrage des yeux et prédiction du CNN, comparaison EAR/CNN (classifieur puis système complet), option CNN téléphone |
+| **C** | Système, temps réel et rapport | Dépôt et organisation, `state_machine.py` (hystérésis, alerte 2 s, **fusion temporelle et états**, bâillement, distraction, PERCLOS), `alarm.py`, `ui.py`, `main.py`, `configs/config.yaml`, `evaluate_events.py`, mesure des FPS, pilotage des vidéos maison, assemblage du rapport et des diapositives |
+
+*Tâches partagées : tous filment et annotent leurs vidéos maison, chacun rédige la partie du rapport correspondant à son bloc, chacun prépare ses diapositives (environ 4 min de parole chacun).*
 
 Chacun doit pouvoir expliquer **tout** le pipeline, car chaque étudiant est interrogé individuellement. Tenez le tableau des contributions à jour dans le rapport au fil des semaines.
 
@@ -420,9 +511,9 @@ Chacun doit pouvoir expliquer **tout** le pipeline, car chaque étudiant est int
 
 1. **Rapport technique PDF (6 à 10 pages)**
    - Introduction : contexte, choix du sujet, objectifs
-   - Méthodologie : schéma du pipeline, justification mathématique (EAR, MAR, PERCLOS, CLAHE, CNN)
+   - Méthodologie : schéma du pipeline, justification mathématique (EAR, MAR, pose de la tête, PERCLOS, CLAHE, CNN), fusion temporelle et définition des états
    - Expérimentations : courbes, matrices de confusion, métriques, FPS, analyse des échecs
-   - Conclusion et **tableau des contributions individuelles**
+   - Conclusion, **limites du système** (prototype, pas un dispositif certifié ; caméra infrarouge, vibrations, embarqué) et **tableau des contributions individuelles**
 2. **Code source** : scripts propres ou notebooks exécutés, `requirements.txt`, `README.md` avec lancement en une commande
 3. **Support de soutenance PDF**
 
@@ -430,8 +521,8 @@ Chacun doit pouvoir expliquer **tout** le pipeline, car chaque étudiant est int
 
 | Phase | Durée | Contenu suggéré |
 |---|---|---|
-| Exposé | 12 min | Contexte (1), pipeline (2), prétraitement (2), EAR/MAR (2), CNN (2), résultats et comparaison (2), conclusion (1) : chaque membre parle environ 3 min |
-| Démo live | 5 min | Conduite normale, clignement, yeux fermés (alarme), bâillement, tête baissée, bascule EAR/CNN |
+| Exposé | 12 min | Contexte (1), pipeline et fusion temporelle (2), prétraitement (1), EAR/MAR et pose de la tête (3), CNN (2), résultats et comparaison (2), conclusion et limites (1) : chaque membre parle environ 4 min |
+| Démo live | 5 min | Conduite normale, clignement, yeux fermés (alarme somnolence), bâillement, tête baissée, tête tournée ou regard vers le bas (alerte distraction), coup d'œil bref sans alerte, bascule EAR/CNN |
 | Questions | 3 min | Chaque membre peut être interrogé |
 
 ---
@@ -440,9 +531,9 @@ Chacun doit pouvoir expliquer **tout** le pipeline, car chaque étudiant est int
 
 | Critère | Pts | Ce qui y répond dans le projet |
 |---|---|---|
-| Démarche et prétraitement | 4 | Lab + CLAHE, débruitage, recadrage des yeux (ROI), étude avec/sans CLAHE |
-| Algorithmes et performance | 6 | EAR/MAR/pose (géométrie), CNN, comparaison chiffrée, ROC, analyse des échecs |
-| Interface et démo live | 4 | Overlay temps réel, boîtes vertes/rouges, jauges, alarme, bascule EAR/CNN |
+| Démarche et prétraitement | 4 | Lab + CLAHE, débruitage, recadrage des yeux (ROI), étude avec/sans CLAHE, démarche en deux phases (somnolence puis distraction) |
+| Algorithmes et performance | 6 | EAR/MAR/pose (géométrie), CNN, fusion temporelle, comparaison chiffrée (F1, rappel, fausses alertes, délai), ROC, analyse des échecs |
+| Interface et démo live | 4 | Overlay temps réel, états verts/rouges/orange, jauges, alarme, bascule EAR/CNN |
 | Qualité du code | 3 | Modules séparés, PEP8, tests unitaires, `requirements.txt`, lancement en une commande |
 | Soutenance et équipe | 3 | Temps de parole équilibré, 20 min respectées, tableau des contributions |
 
@@ -459,6 +550,11 @@ Chacun doit pouvoir expliquer **tout** le pipeline, car chaque étudiant est int
 7. **Dépendances** : testez l'installation sur une machine propre avant le rendu.
 8. **Dérive de périmètre** : le socle (EAR + CNN + machine à états + interface) d'abord, les extensions ensuite.
 9. **Vidéo de secours** : enregistrez une démo qui fonctionne en cas de problème matériel.
+10. **Regard normal pris pour de la distraction** : regarder les rétroviseurs est normal. Sans durée minimale, le système sonne en permanence.
+11. **EAR non fiable quand la tête est tournée** : ne concluez pas « yeux fermés » avec un |yaw| élevé, et testez l'EAR avec des mouvements de tête.
+12. **Confondre somnolence et distraction** : une tête baissée yeux fermés n'est pas une distraction. Écrivez les règles de priorité.
+13. **Sur-promettre** : présentez le système comme un prototype d'aide à la prévention, jamais comme un dispositif de sécurité.
+14. **Dépendre d'un jeu inaccessible** : NTHU-DDD ou YawDD peuvent tarder ou être bloqués. Le socle doit tenir avec MRL et vos vidéos.
 
 ---
 
@@ -466,10 +562,13 @@ Chacun doit pouvoir expliquer **tout** le pipeline, car chaque étudiant est int
 
 - Soukupová, T. et Čech, J., *Real-Time Eye Blink Detection using Facial Landmarks* (2016) : article d'origine de l'EAR
 - Dinges, D. et Grace, R., *PERCLOS: A Valid Psychophysiological Measure of Alertness* (1998)
-- Documentation MediaPipe Face Mesh / Face Landmarker
+- Documentation MediaPipe Face Landmarker : [ai.google.dev](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker)
 - Documentation OpenCV : `cv2.createCLAHE`, `cv2.solvePnP`
 - MRL Eye Dataset (Media Research Lab, Université de technologie de Brno)
 - YawDD : Yawning Detection Dataset
+- NTHU Driver Drowsiness Detection Dataset : [page du jeu](https://cv.cs.nthu.edu.tw/php/callforpaper/datasets/DDD/)
+- State Farm Distracted Driver Detection (Kaggle) : [concours](https://www.kaggle.com/c/state-farm-distracted-driver-detection)
+- OpenCV : [opencv.org](https://opencv.org/)
 - Règlement (UE) 2019/2144 sur la sécurité générale des véhicules
 
 ---
@@ -481,7 +580,6 @@ Chacun doit pouvoir expliquer **tout** le pipeline, car chaque étudiant est int
 | | A | |
 | | B | |
 | | C | |
-| | D | |
 
 ## Licence
 
