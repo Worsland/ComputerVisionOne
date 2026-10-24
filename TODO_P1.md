@@ -14,18 +14,18 @@ Cochez au fur et à mesure (`- [x]`).
 
 ## 🚀 Avant la semaine 1
 
-- [ ] 🔴 Créer le dépôt GitHub (ou s'accorder sur qui le fait), inviter P2
-- [ ] 🔴 Structure de dossiers (`src/`, `data/`, `models/`, `notebooks/`, `tests/`, `reports/`, `scripts/`, `tools/`) et `.gitignore`
-- [ ] 🔴 Python 3.10+, venv, dépendances, webcam OpenCV vérifiée
-- [ ] 🔴 Lire avec P2 la section 3 du README (contrat) et la valider ensemble
-- [ ] 🟡 Noter la date de la soutenance dès qu'elle est communiquée
+- [x] 🔴 Créer le dépôt GitHub (ou s'accorder sur qui le fait), inviter P2
+- [x] 🔴 Structure de dossiers (`src/`, `data/`, `models/`, `notebooks/`, `tests/`, `reports/`, `scripts/`, `tools/`) et `.gitignore`
+- [x] 🔴 Python 3.10+, venv, dépendances, webcam OpenCV vérifiée
+- [x] 🔴 Lire avec P2 la section 3 du README (contrat) et la valider ensemble
+- [x] 🟡 Noter la date de la soutenance dès qu'elle est communiquée
 
 ---
 
 ## 📅 Semaine 1 : vers 🔀 M0 (contrat figé)
 
-- [ ] 🔴 **Dans les 48 h** : `src/contract.py` (`DriverState`, `FrameResult`) poussé sur `main`
-- [ ] 🔴 **Dans les 48 h** : `configs/config.yaml` avec toutes les clés du README (section 3.5), `Pipeline` minimal (même factice) poussé
+- [x] 🔴 **Dans les 48 h** : `src/contract.py` (`DriverState`, `FrameResult`) poussé sur `main`
+- [x] 🔴 **Dans les 48 h** : `configs/config.yaml` avec toutes les clés du README (section 3.5), `Pipeline` minimal (même factice) poussé
 - [ ] 🔴 `preprocessing.py` : redimensionnement + débruitage gaussien
 - [ ] 🔴 `preprocessing.py` : CLAHE sur le canal L (Lab)
 - [ ] 🔴 Figure **avant/après CLAHE** (image sombre + contre-jour)

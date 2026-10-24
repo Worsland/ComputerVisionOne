@@ -577,9 +577,9 @@ Chacun doit pouvoir expliquer **tout** le pipeline, car chaque étudiant est int
 
 | Nom | Rôle | GitHub |
 |---|---|---|
-| | A | |
-| | B | |
-| | C | |
+|BABIO Hishaam | A | Worsland|
+|Lina THMOUNI | B | |
+|ACHRAF CHLIOUI | C | |
 
 ## Licence
 
