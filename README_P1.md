@@ -1,6 +1,6 @@
 # README P1 : vision classique et moteur temporel
 
-**Nom : ____________**
+**Nom : Lina THMOUNI**
 
 > ⚠️ **Prototype d'aide à la prévention** : le système ne remplace pas un dispositif de sécurité automobile certifié. Cette mention doit figurer dans l'interface, le rapport et la soutenance.
 

@@ -1,6 +1,6 @@
 # ✅ TODO P1 : vision classique et moteur temporel
 
-**Nom : ____________** · Voir `README_P1.md` pour le détail, le contrat d'interface et les règles Git.
+**Nom : Lina THMOUNI** · Voir `README_P1.md` pour le détail, le contrat d'interface et les règles Git.
 
 **Priorité :** 🔴 indispensable · 🟡 important · 🟢 bonus · **🔀 = point de fusion** avec l'autre personne (voir le README, section 6).
 Cochez au fur et à mesure (`- [x]`).
