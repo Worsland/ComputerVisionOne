@@ -81,86 +81,56 @@ C'est ce qui permet de travailler séparément puis de fusionner sans surprise. 
 
 Règle : **on ne modifie pas le fichier de l'autre.** Si vous avez besoin d'un changement, ouvrez une issue ou envoyez un message.
 
-### 3.2 Types partagés (`src/contract.py`, écrit par P1 dans les 48 h)
+### 3.2 Types partagés (`src/contract.py`)
 
-```python
-from dataclasses import dataclass
-from enum import Enum
-from typing import Optional
-import numpy as np
+Le contrat réellement utilisé est défini dans [`src/contract.py`](./src/contract.py) ; ce fichier est la source de vérité pour `FrameResult`, les états, les indices des landmarks et les colonnes CSV. Les états sont des chaînes (`NORMAL`, `SOMNOLENCE_SUSPECTEE`, `DISTRACTION_SUSPECTEE`, `VISAGE_PERDU`). Une valeur non disponible est `None`.
 
-
-class DriverState(str, Enum):
-    NORMAL = "NORMAL"
-    SOMNOLENCE_SUSPECTEE = "SOMNOLENCE_SUSPECTEE"
-    DISTRACTION_SUSPECTEE = "DISTRACTION_SUSPECTEE"
-    VISAGE_PERDU = "VISAGE_PERDU"
-
-
-@dataclass
-class FrameResult:
-    t: float                                   # horodatage en secondes
-    face_found: bool
-    landmarks: Optional[np.ndarray] = None     # (478, 2) pixels, None si visage perdu
-    ear: Optional[float] = None
-    mar: Optional[float] = None
-    yaw: Optional[float] = None                # degrés
-    pitch: Optional[float] = None
-    roll: Optional[float] = None
-    cnn_closed_prob: Optional[float] = None    # rempli en modes cnn et both
-    eyes_closed: Optional[bool] = None         # décision par frame (après lissage)
-    closure_duration: float = 0.0              # secondes de fermeture continue
-    blink_rate: Optional[float] = None         # clignements par minute
-    perclos: Optional[float] = None
-    yawning: bool = False
-    yawn_count: int = 0
-    state: DriverState = DriverState.NORMAL
-    alert_sound: bool = False                  # True quand l'alarme doit sonner
-    fps: Optional[float] = None
-```
+Champs importants de `FrameResult` : `t_s` (secondes), `face_found`, `landmarks` (478 × 2 pixels), `ear`, `mar`, `yaw`/`pitch`/`roll` (degrés), `cnn_prob` (probabilité d'œil fermé), `eyes_closed`, `closed_duration_s`, `perclos`, `yawning`, `mode` et `fps`.
 
 ### 3.3 Signatures
 
 ```python
 # --- P1 ---
 # preprocessing.py
-def preprocess(frame_bgr, use_clahe=True, width=640): ...        # -> frame BGR
-def degrade(frame_bgr, kind, level): ...   # kind: "dark" | "blur" | "noise" -> frame BGR (tests de robustesse)
+def preprocess(frame_bgr, use_clahe=True, width=640, denoise="gaussian", ...): ...  # -> frame BGR
+def degrade(frame_bgr, kind, level, rng=None): ...       # kind: "dark" | "blur" | "noise", level: 0..1
 
 # landmarks.py
 class LandmarkDetector:
-    def __init__(self, model_path): ...
-    def detect(self, frame_bgr, t_ms): ...   # -> np.ndarray (478, 2) en pixels, ou None si visage perdu
+    def __init__(self, model_path="models/face_landmarker.task"): ...
+    def detect(self, frame_bgr, t_ms): ...               # -> (478, 2) pixels, ou None
 
 # features.py
 def eye_aspect_ratio(pts6): ...                       # -> float
 def mouth_aspect_ratio(top, bottom, left, right): ... # -> float
-def head_pose(landmarks, frame_shape): ...            # -> (yaw, pitch, roll) en degrés
+def head_pose(landmarks, frame_shape): ...            # -> (yaw, pitch, roll) en degrés, ou None
 
 # state_machine.py
 class StateMachine:
     def __init__(self, cfg): ...
-    def update(self, result): ...   # complète state, eyes_closed, closure_duration, yawning, alert_sound... et renvoie result
+    def update(self, result): ...   # complète FrameResult et le renvoie
 
 # pipeline.py
 class Pipeline:
     def __init__(self, cfg, mode="ear"): ...   # mode : "ear" | "cnn" | "both"
     def process(self, frame_bgr, t): ...       # -> FrameResult complet
+    def set_mode(self, mode): ...
 
 # --- P2 ---
 # eye_classifier.py
-def crop_eyes(frame_bgr, landmarks): ...        # -> (crop_gauche, crop_droit) en niveaux de gris, taille cnn.input_size
+def crop_eyes(frame_bgr, landmarks, scale=1.8): ... # -> liste de crops gris ; [] si invalide
 class EyeCNN:
     def __init__(self, model_path): ...
     def closed_prob(self, eye_crop_gray): ...   # -> float entre 0 (ouvert) et 1 (fermé)
+    def closed_prob_many(self, eye_crops): ...  # -> liste de probabilités
 
 # ui.py
-def draw(frame_bgr, result): ...                # -> frame BGR avec tout l'affichage
+def draw(frame_bgr, result, cfg=None): ...      # -> frame BGR avec tout l'affichage
 
 # alarm.py
 class Alarm:
     def __init__(self, cfg): ...
-    def update(self, result): ...               # non bloquant ; son différent selon l'état
+    def update(self, state, t_s): ...           # non bloquant ; son différent selon l'état
 ```
 
 ### 3.4 Modes du pipeline
@@ -168,45 +138,57 @@ class Alarm:
 | Mode | Décision « yeux fermés » | Usage |
 |---|---|---|
 | `ear` | EAR sous le seuil | Démo par défaut |
-| `cnn` | `cnn_closed_prob` au-dessus de `cnn.closed_threshold` | Démo `--mode cnn` |
+| `cnn` | `cnn_prob` strictement supérieur à `cnn.threshold` | Démo `--mode cnn` |
 | `both` | EAR (mais les deux valeurs sont calculées et renseignées) | Export des scores pour comparer EAR et CNN |
 
 ### 3.5 Clés de `configs/config.yaml`
 
 ```yaml
-video:                      # P1
-  width: 640
 preprocessing:              # P1
+  width: 640
+  denoise: gaussian
   clahe: true
-  clip_limit: 2.0
-  tile_grid: 8
-  blur_kernel: 3
-geometry:                   # P1
-  ear_threshold: 0.21
-  ear_hysteresis: 0.02
-  mar_threshold: 0.6
+  clahe_clip: 2.0
+  clahe_grid: 8
+landmarks:
+  model_path: models/face_landmarker.task
+ear:
+  threshold: 0.21
+  hysteresis: 0.02
+  smoothing_frames: 5
+mar:
+  threshold: 0.6
+  yawn_min_s: 1.5
+head_pose:
   yaw_max_deg: 30
   pitch_min_deg: -20
-  ear_valid_yaw_deg: 35     # au-delà, l'EAR n'est pas évalué
-temporal:                   # P1
-  smooth_frames: 4
-  closure_alert_s: 2.0
-  yawn_min_s: 1.5
+  ear_valid_yaw_deg: 35
+timing:
+  drowsy_closed_s: 2.0
   distraction_s: 2.0
   face_lost_s: 2.0
+  glance_max_s: 1.0
   perclos_window_s: 60
-cnn:                        # P2
+  perclos_threshold: 0.15
+cnn:
   model_path: models/eye_cnn.keras
-  input_size: 24
-  closed_threshold: 0.5
-ui:                         # P2
+  input_size: 32
+  threshold: 0.37784636
+  crop_scale: 1.8
+  use_clahe: false
+ui:
   show_landmarks: true
-  warning_text: "Prototype d'aide à la prévention"
-alarm:                      # P2
+  banner_blink_hz: 2.0
+alarm:
+  enabled: true
+  volume: 0.6
   min_gap_s: 3.0
+evaluation:
+  tolerance_s: 1.0
+  merge_gap_s: 0.5
 ```
 
-Les valeurs ci-dessus sont des **points de départ**, à remplacer par celles que vous mesurez.
+Les seuils EAR et pose de tête restent des points de départ à valider sur les vidéos. Le seuil CNN ci-dessus a été calibré sur la validation MRL pour un rappel cible de 97 %.
 
 ### 3.6 Formats de fichiers partagés
 
@@ -230,14 +212,14 @@ Types autorisés : `yeux_fermes`, `baillement`, `hochement`, `tete_cote`, `regar
 | `baillement` | drapeau `yawning` (pas un changement d'état) |
 | `retro` et tout passage sans événement | aucune alerte |
 
-**CSV de scores par frame** (`reports/data/frame_scores.csv`, produit par `export_frame_scores.py`) :
+**CSV de scores par frame** (`reports/data/frame_scores_<mode>.csv`, produit par `export_frame_scores.py`) :
 
 ```
-video,frame,t,subject,label,ear,cnn_prob
-p1_03_yeux_fermes,0,0.00,p1,0,0.31,0.04
+video,frame,t_s,face_found,ear,cnn_prob,mar,yaw,pitch,state,yawning
+p1_03_yeux_fermes,0,0.00,1,0.31,0.04,0.25,0.0,0.0,NORMAL,0
 ```
 
-`label` vaut 1 (fermé) dans un intervalle `yeux_fermes`, 0 (ouvert) quand le sujet regarde devant, et reste **vide** pour les frames à moins de 0,5 s d'une transition ou pendant un autre événement : elles sont ignorées dans les métriques.
+Les annotations CSV fournissent la vérité terrain des métriques événementielles ; les colonnes des scores n'inventent pas d'étiquette image pour les frames de transition.
 
 ---
 

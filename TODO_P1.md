@@ -7,7 +7,7 @@ Cochez au fur et à mesure (`- [x]`).
 
 > ⚠️ Prototype d'aide à la prévention : ne remplace pas un dispositif de sécurité automobile certifié.
 
-**Vos fichiers :** `contract.py`, `config.yaml` (sections video, preprocessing, geometry, temporal), `preprocessing.py`, `landmarks.py`, `features.py`, `state_machine.py`, `pipeline.py`, `main.py`, `scripts/download_models.py`, tests, notebook `02`.
+**Vos fichiers :** `contract.py`, `configs/config.yaml`, `preprocessing.py`, `landmarks.py`, `features.py`, `state_machine.py`, `pipeline.py`, `main.py`, `scripts/download_models.py`, tests, notebook `02`.
 **Pas les fichiers de P2** (CNN, evaluate, ui, alarm).
 
 ---
@@ -26,31 +26,31 @@ Cochez au fur et à mesure (`- [x]`).
 
 - [x] 🔴 **Dans les 48 h** : `src/contract.py` (`DriverState`, `FrameResult`) poussé sur `main`
 - [x] 🔴 **Dans les 48 h** : `configs/config.yaml` avec toutes les clés du README (section 3.5), `Pipeline` minimal (même factice) poussé
-- [ ] 🔴 `preprocessing.py` : redimensionnement + débruitage gaussien
-- [ ] 🔴 `preprocessing.py` : CLAHE sur le canal L (Lab)
+- [x] 🔴 `preprocessing.py` : redimensionnement conservant le ratio + débruitage gaussien/bilatéral (ou désactivé)
+- [x] 🔴 `preprocessing.py` : CLAHE sur le canal L (Lab), avec option de désactivation
 - [ ] 🔴 Figure **avant/après CLAHE** (image sombre + contre-jour)
 - [ ] 🟡 Comparer gaussien, bilatéral et Non-Local Means sur une image bruitée
-- [ ] 🔴 `scripts/download_models.py` : télécharge `face_landmarker.task` dans `models/`
-- [ ] 🔴 `landmarks.py` : Face Landmarker en mode vidéo, points (478, 2) en pixels
-- [ ] 🔴 Vérifier les indices des yeux et de la bouche en les dessinant sur l'image
-- [ ] 🔴 Gérer « aucun visage » : `None`, pas de crash
-- [ ] 🔴 `features.py` : `eye_aspect_ratio`, `mouth_aspect_ratio`
-- [ ] 🔴 `tests/test_features.py` : points synthétiques d'EAR/MAR connus
-- [ ] 🔴 `main.py` : `--source`, `--mode`, `--no-clahe`, boucle, FPS, `debug_overlay` provisoire
-- [ ] 🔀 **M0** : `python main.py --source 0` tourne avec les stubs de P2, `pytest` passe
+- [x] 🔴 `scripts/download_models.py` : télécharge `face_landmarker.task` dans `models/`
+- [x] 🔴 `landmarks.py` : Face Landmarker en mode vidéo, points (478, 2) en pixels
+- [ ] 🔴 Vérifier les indices des yeux et de la bouche en les dessinant sur une vraie image
+- [x] 🔴 Gérer « aucun visage » : `None`, pas de crash (testé sur frame synthétique)
+- [x] 🔴 `features.py` : `eye_aspect_ratio`, `mouth_aspect_ratio` (formes et coordonnées invalides rejetées)
+- [x] 🔴 `tests/test_features.py` : valeurs synthétiques connues, invariance à l'échelle et entrées invalides
+- [x] 🔴 `main.py` : `--source`, `--mode`, `--no-clahe`, boucle, affichage via `ui.draw`
+- [ ] 🔀 **M0** : tests automatiques passés (85 tests), mais démarrage et FPS webcam encore à vérifier en présentiel
 
 ---
 
 ## 📅 Semaine 2 : vers 🔀 M1 (démo EAR/MAR en direct)
 
-- [ ] 🔴 `Pipeline.process` réel : prétraitement, landmarks, EAR, MAR, remplit `FrameResult`
+- [x] 🔴 `Pipeline.process` réel : prétraitement, landmarks, EAR, MAR, remplit `FrameResult`
 - [ ] 🔴 Notebook `02_ear_threshold` : EAR yeux ouverts / fermés (webcam), histogrammes
-- [ ] 🔴 Seuil EAR initial dans `config.yaml`
-- [ ] 🔴 Détection de clignement dans `features.py` (fréquence, durée moyenne)
-- [ ] 🔴 `state_machine.py` v1 : lissage 3 à 5 frames + hystérésis, chrono de fermeture sur le **temps réel**
-- [ ] 🔴 Alerte somnolence si fermeture continue supérieure à 2 s
-- [ ] 🔴 `tests/test_state_machine.py` : clignement de 0,3 s sans alerte ; 3 s avec alerte ; visage perdu sans crash
-- [ ] 🔴 Remplacer `debug_overlay` par `ui.draw` de P2
+- [x] 🔴 Seuil EAR initial dans `config.yaml` (à calibrer sur vidéo)
+- [ ] 🔴 Mesurer la fréquence et la durée moyenne des clignements
+- [x] 🔴 `state_machine.py` : lissage, hystérésis et chronométrage sur le temps réel
+- [x] 🔴 Alerte somnolence si fermeture continue supérieure à 2 s (tests synthétiques)
+- [x] 🔴 `tests/test_state_machine.py` : durées, distraction, priorité et visage perdu (tests synthétiques)
+- [x] 🔴 Intégrer `ui.draw` de P2 dans la boucle principale
 - [ ] 🔀 **M1** : démo à 15 FPS ou plus, alerte à 2 s avec son
 - [ ] 🔴 Tout poussé, le README démarre sur une autre machine
 
@@ -58,15 +58,15 @@ Cochez au fur et à mesure (`- [x]`).
 
 ## 📅 Semaines 3-4 : vers 🔀 M2 (somnolence complète)
 
-- [ ] 🔴 Bâillement : MAR supérieur au seuil plus de 1,5 s + compteur par minute
+- [ ] 🔴 Bâillement : MAR supérieur au seuil plus de 1,5 s ; compteur par minute à ajouter
 - [ ] 🔴 Fixer le seuil MAR sur vos vidéos (et YawDD si disponible)
-- [ ] 🔴 `Pipeline` en modes `cnn` et `both` (import paresseux de `eye_classifier`) dès que P2 pousse le module
-- [ ] 🔴 `degrade(frame, kind, level)` : assombrir, flouter, bruiter
+- [x] 🔴 `Pipeline` en modes `ear`, `cnn` et `both`
+- [x] 🔴 `degrade(frame, kind, level)` : assombrir, flouter, bruiter (intensité 0 à 1, bruit reproductible avec un générateur fourni)
 - [ ] 🔴 **Analyse des échecs EAR** : 10 à 20 faux positifs et faux négatifs sauvegardés, causes identifiées, 1 paragraphe
 - [ ] 🔴 Ajuster `ear_threshold` avec le résultat de la validation faite par P2
 - [ ] 🔴 Filmer les vidéos maison définitives avec P2 (au moins une avec lunettes, une en faible lumière)
 - [ ] 🟡 Inviter 1 ou 2 volontaires extérieurs à se filmer 3 à 5 minutes
-- [ ] 🔴 Premier jet de `head_pose` (`solvePnP`) en fin de semaine 4, même brut
+- [x] 🔴 Premier jet de `head_pose` (`solvePnP`) ; testé sur poses synthétiques, à confirmer sur mouvements réels
 - [ ] 🟡 Rédiger la méthodologie de votre bloc (prétraitement, EAR, MAR)
 - [ ] 🔀 **M2** : `--mode cnn` fonctionne, l'export de P2 tourne sur une vidéo annotée
 
@@ -75,15 +75,15 @@ Cochez au fur et à mesure (`- [x]`).
 ## 📅 Semaines 5-6 : vers 🔀 M3 puis 🔀 M4
 
 ### Distraction et fusion
-- [ ] 🔴 `head_pose` finalisée : lissage, **convention de signe documentée**
-- [ ] 🔴 Vérifier les angles en bougeant la tête (option : comparer à la matrice de transformation du Face Landmarker)
+- [x] 🔴 `head_pose` (`solvePnP`) et convention de signe documentée ; le lissage/validation réelle reste à faire
+- [ ] 🔴 Vérifier les angles en bougeant réellement la tête (option : comparer à la matrice de transformation du Face Landmarker)
 - [ ] 🔴 Tracer yaw/pitch dans le temps, **choisir les seuils** (points de départ : |yaw| 30°, pitch -20°)
-- [ ] 🔴 État distraction : |yaw| ou pitch bas maintenu plus de 2 s
-- [ ] 🔴 Un coup d'œil bref (rétroviseur, moins de 1 s) ne déclenche rien
-- [ ] 🔴 EAR non évalué quand |yaw| dépasse `ear_valid_yaw_deg`
-- [ ] 🔴 Fusion des trois états : priorité à la somnolence ; tête baissée + yeux fermés = somnolence ; visage perdu > 2 s = `VISAGE_PERDU`
-- [ ] 🟡 PERCLOS sur 60 s
-- [ ] 🟡 Calibration de 10 s au démarrage (seuil ≈ 75 % de l'EAR moyen), touche `c`
+- [x] 🔴 État distraction : |yaw| ou pitch bas maintenu plus de 2 s (test synthétique)
+- [x] 🔴 Un coup d'œil bref (rétroviseur, moins de 1 s) ne déclenche rien (test synthétique)
+- [x] 🔴 EAR non évalué quand |yaw| dépasse `ear_valid_yaw_deg`
+- [x] 🔴 Fusion des états : priorité à la somnolence et gestion de `VISAGE_PERDU` après 2 s
+- [x] 🟡 PERCLOS pondéré par le temps sur 60 s
+- [ ] 🟡 Calibration de 10 s au démarrage (seuil ≈ 75 % de l'EAR moyen), touche `c` (pas encore implémentée)
 - [ ] 🟡 Hochements de tête (chute répétée du pitch)
 - [ ] 🟢 Direction du regard par l'iris
 - [ ] 🔀 **M3** : scénarios 6, 7, 8 se comportent comme prévu ; `evaluate_events` de P2 produit son tableau

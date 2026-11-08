@@ -1,9 +1,7 @@
-"""Contrat d'interface entre P1 et P2.  >>> PROPOSITION de P2, à valider par P1 <<<
+"""Contrat partagé entre les composants P1 et P2.
 
-Ce fichier ne contient AUCUNE logique : seulement les noms, formats et
-signatures que les deux personnes s'engagent à respecter. Il est conforme au
-README principal (états, indices MediaPipe, format des CSV, `--mode ear|cnn`).
-Si P1 change un point, on modifie ICI en premier, puis le code.
+Les noms, formats, constantes, conversions CSV et validation de `FrameResult`
+définis ici sont la source de vérité pour le pipeline, l'interface et les tests.
 
 Qui écrit quoi
     P1 : preprocessing.py, landmarks.py, features.py, state_machine.py, pipeline.py, main.py
@@ -130,7 +128,7 @@ class FrameResult:
 # ===================================================================== 5. Fichiers CSV
 # 5.1 Annotations des vidéos maison (README 5)
 ANNOTATION_COLUMNS = ("debut_s", "fin_s", "type")
-EVENT_TYPES = ("yeux_fermes", "baillement", "hochement", "tete_cote", "regard_bas")
+EVENT_TYPES = ("yeux_fermes", "baillement", "hochement", "tete_cote", "regard_bas", "retro")
 # État qu'une alerte doit produire pour « détecter » chaque type d'événement.
 # None = pas d'état : le bâillement est un indice (FrameResult.yawning), il
 # s'évalue à part (rappel et fausses détections par minute).
@@ -142,8 +140,12 @@ EVENT_TO_STATE = {
     "baillement": None,
 }
 
-# 5.2 Scores par frame, écrits par export_frame_scores.py (une ligne par frame)
-FRAME_SCORES_COLUMNS = ("video", "frame", "t_s", "face_found", "ear", "cnn_prob", "mar", "yaw", "pitch")
+# 5.2 Scores par frame, écrits par export_frame_scores.py (une ligne par frame).
+# `state` et `yawning` servent à l'évaluation du système complet (evaluate_events.py) ;
+# les autres colonnes servent à la comparaison EAR / CNN. Un fichier par mode
+# (frame_scores_ear.csv, frame_scores_cnn.csv...) : `state` dépend du mode choisi.
+FRAME_SCORES_COLUMNS = ("video", "frame", "t_s", "face_found", "ear", "cnn_prob", "mar", "yaw", "pitch",
+                        "state", "yawning")
 
 
 def frame_scores_row(video: str, frame_idx: int, r: FrameResult) -> dict:
@@ -152,6 +154,7 @@ def frame_scores_row(video: str, frame_idx: int, r: FrameResult) -> dict:
         "video": video, "frame": frame_idx, "t_s": round(r.t_s, 4),
         "face_found": int(r.face_found), "ear": r.ear, "cnn_prob": r.cnn_prob,
         "mar": r.mar, "yaw": r.yaw, "pitch": r.pitch,
+        "state": r.state, "yawning": int(r.yawning),
     }
 
 

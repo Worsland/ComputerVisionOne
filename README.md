@@ -59,29 +59,29 @@ La somnolence et la distraction au volant sont parmi les causes majeures d'accid
 
 **Phase 1 : somnolence (socle obligatoire, à terminer en priorité)**
 
-- [ ] Acquisition vidéo : lecture de la webcam ou d'un fichier vidéo
-- [ ] Prétraitement : débruitage, CLAHE, normalisation de l'éclairage
-- [ ] Détection et suivi du visage, 478 landmarks (MediaPipe Face Landmarker)
-- [ ] Calcul de l'**EAR** (yeux) et du **MAR** (bouche)
-- [ ] Détection des **yeux fermés pendant une durée anormale** : alerte si plus de 2 s
-- [ ] **Fréquence et durée des clignements**, **bâillements** (MAR élevé et durée) avec compteur par minute
-- [ ] CNN œil ouvert/fermé entraîné par l'équipe, comparé à l'EAR
-- [ ] Machine à états temporelle (lissage, hystérésis) et alarme sonore non bloquante
-- [ ] Interface OpenCV : état du conducteur, boîtes vertes/rouges, jauges, compteurs
-- [ ] Évaluation chiffrée : EAR contre CNN
+- [x] Acquisition vidéo : boucle webcam/fichier implémentée (`main.py`), lancement réel webcam encore à vérifier
+- [x] Prétraitement : redimensionnement, débruitage et CLAHE
+- [x] Détection MediaPipe Face Landmarker et gestion de l'absence de visage
+- [x] Calcul de l'**EAR** (yeux) et du **MAR** (bouche)
+- [x] Détection temporelle des yeux fermés ; seuil de 2 s couvert par tests synthétiques
+- [ ] Mesure de la fréquence des clignements et compteur de bâillements par minute (bâillement MAR/durée implémenté)
+- [x] CNN œil ouvert/fermé entraîné et évalué sur MRL ; comparaison EAR/CNN en vidéo encore à faire
+- [x] Machine à états temporelle (lissage, hystérésis) et alarme sonore non bloquante
+- [x] Interface OpenCV et affichage des indicateurs ; lisibilité webcam à valider
+- [ ] Évaluation chiffrée du système complet EAR contre CNN sur vidéos annotées (l'évaluation unitaire du CNN sur MRL est faite)
 
 **Phase 2 : distraction (obligatoire, une fois la phase 1 stable)**
 
-- [ ] **Pose de la tête** (yaw/pitch/roll) par `solvePnP`
-- [ ] Détection d'une **tête ou d'un regard détourné de façon prolongée** (côtés, vers le bas) : alerte si plus de 2 s
-- [ ] **Fusion temporelle** des indicateurs de somnolence et de distraction : trois états, priorités, gestion du « visage perdu »
-- [ ] Évaluation du système complet : F1, rappel, fausses alertes par minute, délai de détection
-- [ ] Étude de robustesse : éclairage, lunettes, mouvements de tête, avec et sans CLAHE
+- [x] **Pose de la tête** (yaw/pitch/roll) par `solvePnP` ; convention testée sur poses synthétiques, à valider sur mouvements réels
+- [x] Détection d'une tête détournée de façon prolongée (côtés, vers le bas) après 2 s
+- [x] **Fusion temporelle** : états, priorités et gestion du « visage perdu », testée sur séquences synthétiques
+- [ ] Évaluation du système complet sur vidéos : F1, rappel, fausses alertes par minute, délai de détection (le mode factice est vérifié)
+- [ ] Étude de robustesse sur données réelles : éclairage, lunettes, mouvements de tête, avec et sans CLAHE
 
 **Extensions (si le temps le permet, par ordre de valeur)**
 
 - [ ] **Hochements de tête** (chute du pitch) comme indice d'endormissement
-- [ ] Score **PERCLOS** sur fenêtre glissante de 60 s
+- [x] Score **PERCLOS** sur fenêtre glissante de 60 s (calcul temporel implémenté, à valider sur vidéo)
 - [ ] **Calibration automatique** de 10 secondes au démarrage (seuil EAR personnalisé)
 - [ ] **Direction du regard** à partir des points de l'iris (indices 468 à 477)
 - [ ] **Comportement téléphone** : CNN entraîné sur State Farm, uniquement si les données et les annotations le permettent
@@ -335,6 +335,17 @@ pytest           # optionnel
 ```
 
 > Fixez les versions exactes avec `pip freeze` une fois que tout fonctionne, pour garantir la reproductibilité. Ce projet utilise l'API **Face Landmarker (Tasks)** de MediaPipe : téléchargez le fichier `face_landmarker.task` depuis la documentation officielle, placez-le dans `models/` et utilisez le mode vidéo pour bénéficier du suivi. L'ancienne API `solutions.face_mesh` est à éviter, car elle n'est plus la voie recommandée.
+
+### État actuel et vérifications sans vidéo
+
+Le pipeline, la boucle principale, le détecteur MediaPipe, les modes EAR/CNN et la machine à états sont implémentés. Les tests automatiques passent (85 tests) et les scénarios factices couvrent l'interface ainsi que l'évaluation événementielle. **Aucune vidéo maison ni validation webcam réelle n'a encore été effectuée** : les résultats synthétiques ne remplacent pas cette étape. La touche `c` affiche encore un message ; la calibration interactive n'est pas implémentée.
+
+```bash
+python tools/mock_results.py --check
+python -m pytest tests -q
+python src/export_frame_scores.py --mock --out reports/data/frame_scores_mock.csv --mode both
+python src/evaluate_events.py --mock --scores reports/data/frame_scores_mock.csv --by all
+```
 
 ### Lancer la démonstration (1 ligne)
 

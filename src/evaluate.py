@@ -21,6 +21,7 @@ matplotlib.use("Agg")  # figures écrites dans des fichiers, sans fenêtre
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+import yaml
 from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score,
                              precision_score, recall_score, roc_auc_score, roc_curve)
 from tensorflow import keras
@@ -31,9 +32,12 @@ from cnn_model import preprocess
 ap = argparse.ArgumentParser()
 ap.add_argument("--model", default="models/eye_cnn.keras")
 ap.add_argument("--split", default="test", choices=["train", "val", "test"])
-ap.add_argument("--threshold", type=float, default=0.5,
-                help="au-dessus de ce seuil, l'œil est déclaré FERMÉ")
+ap.add_argument("--threshold", type=float, default=None,
+                help="seuil de décision (par défaut : cnn.threshold dans configs/config.yaml)")
+ap.add_argument("--config", default="configs/config.yaml")
 args = ap.parse_args()
+cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
+threshold = args.threshold if args.threshold is not None else cfg.get("cnn", {}).get("threshold", 0.5)
 
 tag = f"{Path(args.model).stem}_{args.split}"  # ex. eye_cnn_test
 FIG, DATA = Path("reports/figures"), Path("reports/data")
@@ -50,7 +54,7 @@ y = sub.closed.to_numpy()  # 0 = ouvert, 1 = fermé
 # ---------------------------------------------------------------- prédictions
 model = keras.models.load_model(args.model)
 p = model.predict(X, batch_size=256, verbose=0).ravel()  # probabilité « fermé » de chaque image
-pred = (p > args.threshold).astype(int)                  # décision finale 0 / 1
+pred = (p > threshold).astype(int)                       # décision finale 0 / 1
 
 
 def metrics(y, pred, p):
@@ -81,7 +85,7 @@ res["ms_par_image"] = (time.perf_counter() - t0) / 200 * 1000
 # ---------------------------------------------------------------- matrice de confusion
 cm = confusion_matrix(y, pred, labels=[0, 1])  # lignes = vérité, colonnes = prédiction
 tn, fp, fn, tp = cm.ravel()
-res.update(tn=int(tn), fp=int(fp), fn=int(fn), tp=int(tp), seuil=args.threshold)
+res.update(tn=int(tn), fp=int(fp), fn=int(fn), tp=int(tp), seuil=threshold)
 
 fig, ax = plt.subplots(figsize=(4.5, 4))
 ax.imshow(cm, cmap="Blues")
@@ -143,7 +147,7 @@ plt.close()
 
 # ---------------------------------------------------------------- affichage et sauvegarde
 (DATA / f"eval_{tag}.json").write_text(json.dumps(res, indent=2))
-print(f"\n=== {args.model} sur {args.split} (seuil {args.threshold}) ===")
+print(f"\n=== {args.model} sur {args.split} (seuil {threshold}) ===")
 for k, v in res.items():
     print(f"{k:14s} {v:.4f}" if isinstance(v, float) else f"{k:14s} {v}")
 print("\nPar groupe :")

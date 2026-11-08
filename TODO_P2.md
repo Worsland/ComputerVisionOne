@@ -14,26 +14,27 @@ Cochez au fur et à mesure (`- [x]`).
 
 ## 📌 Suivi d'avancement (mis à jour au fil de la conversation)
 
-**Dernière mise à jour : 24 octobre 2026 (interface P2 écrite : eye_classifier, ui, alarm, mocks)**
+**Dernière mise à jour : 7 novembre 2026 (pipeline intégré ; 85 tests passent ; vidéos maison non encore tournées)**
 
 - **Fait :** MRL téléchargé (84 898 images, 37 sujets). Split par sujet refait avec tirage optimisé : 25 / 7 / 5 sujets (train / val / test), 69 / 16 / 15 % des images, lunettes à 28 % dans les trois, fermés à 46 / 61 / 50 %.
 - **Constats sur les images :** yeux **recadrés**, niveaux de gris, carrés de 67 à 88 px de côté ; `closed = 1` correspond bien à l'œil fermé (`CLOSED_VALUE = 0` confirmé). Conséquence : l'EAR ne peut pas être calculé sur les images MRL (MediaPipe veut un visage entier), la comparaison EAR/CNN se fait sur les vidéos maison.
 - **CNN jouet :** 39 809 paramètres, 5 000 images train / 2 000 val, 3 époques : val_accuracy 85,7 % (ligne de base « toujours fermé » : environ 61 %). Chaîne de données validée, ce n'est pas un résultat pour le rapport.
 - **Capteurs vérifiés :** capteur 3 dans le train (1 643 images), absent de la validation, 1 121 images en test ; lunettes à 28,1 / 28,3 / 28,3 %. Split validé.
-- **CNN entraîné (`train_cnn.py`) :** 20 à 21 époques avec early stopping. Avec augmentation : meilleure époque 15, val_accuracy 95,9 %, AUC 0,993, précision 97,0 %, rappel 96,3 %, val_loss 0,105. Sans augmentation (lecture des courbes) : val_loss ≈ 0,13, val_accuracy ≈ 95,5 % (chiffres exacts dans `reports/data/history.csv`). L'augmentation aide un peu, surtout sur la loss ; le modèle de référence est la variante `_aug`.
-- **Test MRL (5 sujets, 12 499 images, seuil 0,5) :** avec augmentation (`eye_cnn.keras`) accuracy 94,0 %, précision 97,9 %, rappel 90,0 %, F1 93,8 %, AUC 0,993, 12,5 ms/image ; sans augmentation accuracy 92,6 %, rappel 88,1 %, F1 92,3 %, AUC 0,986, 15,1 ms/image. L'augmentation améliore tous les chiffres. Les écarts de temps entre les deux modèles sont du bruit de mesure (même architecture).
-- **Où sont les erreurs :** lunettes = 82 % des erreurs (accuracy 82,5 % avec, 98,5 % sans ; rappel 80,1 % avec) ; capteur 1 = accuracy 92,3 %, capteurs 2 et 3 = 99,8 %. Erreurs sûres d'elles concentrées sur 3 sujets (s0030, s0014, s0006).
-- **Fichiers écrits (24 oct.) :** `src/contract.py` et `configs/config.yaml` (propositions pour P1), `src/eye_classifier.py` (version réelle, pas de stub), `src/ui.py`, `src/alarm.py`, `tools/mock_results.py` (8 scénarios), `tests/test_p2.py` (4 tests pytest qui passent). Rendu de `ui.py` vérifié sur images factices ; `crop_eyes` vérifié sur landmarks synthétiques.
-- **En cours :** copier `splits.csv` dans `reports/data/mrl_splits.csv` ; relancer `evaluate.py` (détail par sujet) ; lancer `python src/eye_classifier.py` et `python tools/mock_results.py` chez vous ; faire valider `contract.py` et `config.yaml` par P1.
-- **Ensuite :** `tools/check_annotations.py`, script des 11 scénarios, `export_frame_scores.py`, première version de `evaluate_events.py` ; M0 avec P1 (`python main.py --source 0` avec `ui.draw`).
-- **À me communiquer pour mettre à jour :** le tableau « par sujet » de `evaluate.py`, la sortie de `python src/eye_classifier.py` (P(fermé) moyenne ouverts / fermés), et la réponse de P1 sur le contrat.
+- **CNN entraîné (`train_cnn.py`) :** 20 à 21 époques avec early stopping. Avec augmentation : meilleure époque 15, val_accuracy 95,9 %, AUC 0,993, précision 97,0 %, rappel 96,3 %, val_loss 0,105. Le seuil 0,37784636 a été sélectionné sur la validation pour viser 97 % de rappel ; aucune sélection n'a été faite sur le test.
+- **Test MRL calibré (5 sujets, 12 499 images, seuil 0,37784636) :** accuracy 94,46 %, précision 97,21 %, rappel 91,64 %, F1 94,34 %, AUC 0,9929 ; TN=6028, FP=166, FN=527, TP=5778. À seuil 0,5, le rappel de test était 89,96 %. Les métriques sont enregistrées dans `reports/data/eval_eye_cnn_test.json`.
+- **Validation MRL au seuil 0,5 :** accuracy 95,93 %, précision 97,04 %, rappel 96,30 %, F1 96,67 %, AUC 0,9938. Au seuil calibré, le rappel validation est 97,00 % et la précision 96,32 %. La sélection du seuil a été faite uniquement sur la validation.
+- **Où sont les erreurs :** les erreurs MRL restent variables selon le sujet et les lunettes ; l'analyse visuelle des exemples d'échecs est dans `reports/figures/erreurs_eye_cnn_test.png`. Ne pas extrapoler ces résultats à une webcam : MRL contient des yeux recadrés et les vidéos maison restent à faire.
+- **Fichiers écrits :** modèle `models/eye_cnn.keras`, détecteur MediaPipe et téléchargement, pipeline, boucle principale, machine à états, journal CSV optionnel, exports et évaluation événementielle, scripts de calibration et tests. `docs/definitions_evaluation.md` documente les métriques et `docs/scenarios_tournage.md` les scénarios.
+- **Confirmé :** `tools/mock_results.py --check` (8 scénarios OK) ; export des scores factices (8 séquences, 564 frames) et évaluation événementielle `--mock` (rappel/precision/F1=1, 0 fausse alerte, délais conformes aux scénarios) ; suite complète pytest : 85 tests passés. Le détecteur MediaPipe renvoie `None` sur une frame noire synthétique.
+- **En attente de vidéos / vérification manuelle :** tournage et annotation ; validation sur visage réel, réglage des crops webcam et validation des signes de pose ; comparaison EAR/CNN et robustesse réelles ; vérification webcam/FPS, écoute des alarmes et lisibilité de l'interface. La touche `c` n'active pas encore la calibration interactive.
+- **À faire sans vidéo :** revue croisée des définitions, contrat et configuration ; finir la rédaction de la méthodologie et les vérifications de qualité/docstrings. Les accès YawDD/NTHU-DDD/Kaggle dépendent de démarches utilisateur.
 
 ---
 
 ## 🚀 Avant la semaine 1
 
-- [ ] 🔴 Python 3.10+, venv, dépendances (dont `tensorflow`, `pygame`), webcam OpenCV vérifiée
-- [ ] 🔴 Lire avec P1 la section 3 du README (contrat) et la valider ensemble (proposition prête : `src/contract.py` + `configs/config.yaml`, à faire valider par P1)
+- [ ] 🔴 Python 3.10+, venv, dépendances installées ; webcam OpenCV à vérifier en présentiel
+- [x] 🔴 Contrat et configuration partagés présents dans `src/contract.py` et `configs/config.yaml` (tests automatiques passés)
 - [ ] 🔴 **Lancer les demandes d'accès** : YawDD, NTHU-DDD, compte Kaggle (State Farm)
 - [ ] 🟡 Noter la date de la soutenance dès qu'elle est communiquée
 
@@ -48,16 +49,16 @@ Cochez au fur et à mesure (`- [x]`).
 - [x] 🔴 **Vérifier si les images sont des yeux recadrés ou des visages** : yeux recadrés, gris, 1 canal, 67 à 88 px ; l'EAR n'est donc pas calculable sur MRL
 - [x] 🔴 Script de **split par sujet** 70/15/15, sans sujet partagé (garde-fou `assert` dans le script) : 84 898 images, 37 sujets, répartis en 25 (train), 7 (val) et 5 (test), soit 69 / 16 / 15 % des images
 - [x] 🔴 Sauvegarder les listes de fichiers dans `data/processed/` (`train_files.txt`, `val_files.txt`, `test_files.txt`) : vérifier leur présence avec `dir data\processed`
-- [ ] 🟡 Noter pour le rapport : validation à 7 sujets et test à 5 seulement, validation à 61 % de fermés (46 % en train, 50 % en test) ; les chiffres auront de la variance, privilégier F1, AUC et rappel plutôt que l'accuracy seule
-- [ ] 🟡 Copier `splits.csv` dans `reports/data/mrl_splits.csv` (suivi par Git, split reproductible)
+- [x] 🟡 Noter pour le rapport : validation à 7 sujets et test à 5 seulement, validation à 61 % de fermés (46 % en train, 50 % en test) ; les chiffres auront de la variance, privilégier F1, AUC et rappel plutôt que l'accuracy seule
+- [x] 🟡 Copier `splits.csv` dans `reports/data/mrl_splits.csv` (copie présente ; non ajoutée à l'index Git)
 - [x] 🔴 Explorer (notebook `01`), partie chiffrée : classes équilibrées (50,6 % ouverts / 49,4 % fermés), 382 à 10 257 images par sujet, répartition lunettes / éclairage / capteur
 - [x] 🔴 Explorer (notebook `01`), partie visuelle : figure `reports/figures/mrl_exemples.png` (ouvert/fermé) et tailles d'image
 - [x] 🔴 **Refaire le split avec un tirage optimisé** (train passé de 50 à 69 % des images, lunettes à 28 % partout), listes réexportées
 - [x] 🔴 **Vérifier les capteurs** : capteur 3 présent dans le train (1 643 images), absent de la validation, 1 121 images en test ; lunettes à 28 % dans les trois splits. Split validé, pas de pénalité à ajouter
 - [x] 🟡 Noter pour le rapport : capteur 3 = 2,8 % du train mais 9 % du test, absent de la validation ; métriques du test par capteur : le capteur 3 est parfaitement géré (accuracy 99,8 %, rappel 100 %), mais il ne représente sans doute qu'un ou deux sujets : ne pas sur-interpréter
-- [ ] 🟡 Noter pour le rapport : le test (94,0 %, rappel 90,0 %) est moins bon que la validation (95,9 %, rappel 96,3 %) ; avec 5 sujets de test, les chiffres dépendent beaucoup des personnes (erreurs concentrées sur s0030, s0014, s0006). Les erreurs sont **systématiques par personne** (même visage, mêmes lunettes, p proche de 0 ou 1 sur des images consécutives) : le lissage temporel ne les corrigera pas
-- [ ] 🟡 Noter pour le rapport : MRL = yeux recadrés (capteurs proches de l'infrarouge), webcam = lumière visible ; écart de domaine à mesurer sur les frames des vidéos maison (question 7 du jury)
-- [ ] 🟡 Noter pour le rapport : la proportion de fermés varie énormément d'un sujet à l'autre (de 2 % à 100 %) ; le split par sujet évite que le CNN en profite
+- [x] 🟡 Noter pour le rapport : au seuil calibré, le test (94,46 %, rappel 91,64 %) est moins bon que la validation (95,89 %, rappel 97,00 %) ; avec 5 sujets de test, les chiffres dépendent beaucoup des personnes. Les erreurs peuvent être systématiques par personne et le lissage temporel ne les corrigera pas nécessairement.
+- [x] 🟡 Noter pour le rapport : MRL = yeux recadrés (capteurs proches de l'infrarouge), webcam = lumière visible ; l'écart de domaine reste à mesurer sur les vidéos maison (question 7 du jury)
+- [x] 🟡 Noter pour le rapport : la proportion de fermés varie énormément d'un sujet à l'autre (de 2 % à 100 %) ; le split par sujet évite que le CNN en profite
 - [ ] 🟡 Télécharger YawDD ; 🟡 NTHU-DDD (plan B : MRL + vidéos maison) ; 🟢 State Farm
 - [x] 🟡 Premier CNN jouet sur un sous-ensemble : 39 809 paramètres, val_accuracy 85,7 % après 3 époques (`src/toy_cnn.py`)
 
@@ -69,8 +70,8 @@ Cochez au fur et à mesure (`- [x]`).
 - [ ] 🔴 Écouter les deux sons (`python src/alarm.py`) et régler `alarm.volume` ; valider `ui.py` et `alarm.py` avec P1 sur la vraie démo (lisibilité, panneau qui peut masquer le visage)
 
 ### Vidéos maison
-- [ ] 🔴 Écrire le script des **11 scénarios** (README principal, section 5)
-- [ ] 🔴 `tools/check_annotations.py` : vérifie le format du CSV (`debut_s,fin_s,type`, types autorisés)
+- [x] 🔴 Écrire le script des **11 scénarios** (README principal, section 5) : `docs/scenarios_tournage.md` (minutage, noms de fichiers, annotations attendues)
+- [x] 🔴 `tools/check_annotations.py` : vérifie le format du CSV (`debut_s,fin_s,type`, types autorisés, chevauchements, durées, séparateur « ; » d'Excel, CSV manquants)
 - [ ] 🔀 **M0** : `python main.py --source 0` affiche la fenêtre avec votre `ui.draw`, `pytest` passe
 
 ---
@@ -80,7 +81,7 @@ Cochez au fur et à mesure (`- [x]`).
 - [x] 🔴 `ui.py` v1 : boîte verte/rouge, contours yeux et bouche, jauges EAR/MAR, durée de fermeture, FPS (déjà dans `ui.py`)
 - [x] 🔴 Bandeau d'alerte clignotant + mention « Prototype d'aide à la prévention » (accents retirés à l'affichage : les polices OpenCV ne les gèrent pas)
 - [x] 🔴 Tester `ui.draw` et `Alarm.update` avec `mock_results` (`pytest tests/test_p2.py` : 4 tests)
-- [ ] 🟡 `evaluate_events.py` : première version avec tests sur séquences synthétiques
+- [x] 🟡 `evaluate_events.py` : première version avec tests sur séquences synthétiques (`--mock` : rappel 1,0, 0 fausse alerte, délai 2,0 s ; 3 tests pytest)
 - [ ] 🔴 Premières vidéos de test (3 vidéos d'environ 1 min) avec P1
 - [ ] 🔀 **M1** : démo à 15 FPS ou plus, alerte à 2 s avec son
 
@@ -97,13 +98,13 @@ Cochez au fur et à mesure (`- [x]`).
 - [ ] 🟢 Transfert d'apprentissage léger (MobileNet)
 
 ### Évaluation du classifieur
-- [x] 🔴 `evaluate.py` : accuracy, précision, rappel, F1 sur le **test MRL** (94,0 % / 97,9 % / 90,0 % / 93,8 %)
-- [x] 🔴 Matrice de confusion et ROC/AUC du CNN, temps d'inférence par image (AUC 0,993 ; 12,5 ms/image, une image à la fois)
-- [ ] 🔴 `eye_classifier.py` réel : `crop_eyes` (depuis les landmarks) et `EyeCNN.closed_prob`, poussé dès qu'il fonctionne (écrit ; reste à valider sur de vrais landmarks et à régler `cnn.crop_scale` en comparant les recadrages avec `mrl_exemples.png`)
+- [x] 🔴 `evaluate.py` : accuracy, précision, rappel, F1 sur le **test MRL** au seuil calibré (94,46 % / 97,21 % / 91,64 % / 94,34 %)
+- [x] 🔴 Matrice de confusion et ROC/AUC du CNN, temps d'inférence par image (AUC 0,9929 ; le temps est une mesure image par image, pas le FPS du pipeline complet)
+- [x] 🔴 `eye_classifier.py` réel : `crop_eyes` et `EyeCNN.closed_prob` implémentés et testés sur MRL ; restent la validation sur des landmarks webcam et le réglage de `cnn.crop_scale`
 
 ### Vidéos et comparaison EAR / CNN
 - [ ] 🔴 Filmer les vidéos définitives avec P1 et les **annoter** (CSV commun) ; valider avec `check_annotations.py`
-- [ ] 🔴 `export_frame_scores.py` : `Pipeline(mode="both")` sur chaque vidéo, écrit `frame_scores.csv`
+- [ ] 🔴 `export_frame_scores.py` : `Pipeline(mode="both")` sur chaque vidéo, écrit `frame_scores.csv` (écrit et testé avec `--mock` ; reste à lancer sur de vraies vidéos quand le `Pipeline` de P1 existe ; un fichier par mode, plus `_fps.csv`)
 - [ ] 🔴 Balayage du seuil EAR sur la **validation (vidéos de p1)**, métriques sur le **test (vidéos de p2)**, puis **inversion** ; ajouter les volontaires extérieurs si possible
 - [ ] 🔴 Matrices de confusion et ROC superposées EAR / CNN, **tableau comparatif** (accuracy, rappel, F1, ms/image)
 - [ ] 🔴 Évaluer aussi le CNN sur les frames de visages et expliquer l'écart éventuel avec le test MRL
@@ -121,12 +122,12 @@ Cochez au fur et à mesure (`- [x]`).
 - [x] 🔴 `ui.py` : boîte verte (normal), rouge (somnolence), orange (distraction), grise (visage perdu)
 - [x] 🔴 Affichage yaw, pitch, PERCLOS, EAR, MAR, durée de fermeture, FPS
 - [x] 🔴 Bandeau clignotant selon l'état ; son distinct pour la distraction (grave, un bip, contre aigu, deux bips)
-- [ ] 🔴 Touches `q`, `m`, `c` : convenir avec P1 de qui lit les touches (proposé : `main.py`, voir `contract.KEYS`)
-- [ ] 🟢 Journal des événements (CSV horodaté) ; 🟢 version Streamlit
+- [ ] 🔴 Touches `q`, `m`, `c` : `q` et `m` sont câblées dans `main.py` ; `c` reste à implémenter avec la calibration
+- [x] 🟢 Journal des transitions et débuts de bâillement en CSV horodaté, option `--event-log` ; Streamlit reste bonus non réalisé
 
 ### Évaluation du système complet
-- [ ] 🔴 `evaluate_events.py` terminé : rappel, précision, **F1 événementiel**, **fausses alertes par minute**, **délai de détection**, FPS, par scénario et par type
-- [ ] 🔴 Écrire dans le rapport les définitions (événement détecté, fausse alerte, délai) **avant** de calculer
+- [x] 🔴 `evaluate_events.py` : rappel, précision, F1 événementiel, fausses alertes/minute et délai ; export et évaluation `--mock` vérifiés. Évaluation sur vraies vidéos encore en attente.
+- [x] 🔴 Définir événement détecté, fausse alerte, délai et métriques avant les vidéos (`docs/definitions_evaluation.md`, calcul factice vérifié) ; recopier ces définitions dans le rapport final
 - [ ] 🔴 Évaluer en modes `ear` et `cnn` : alertes manquées et fausses alarmes selon le mode
 - [ ] 🔴 **Robustesse** : lunettes, faible luminosité, mouvements de tête, **avec et sans CLAHE**, flou/assombrissement artificiels (`degrade()` de P1)
 - [ ] 🟡 Sous-ensemble **NTHU-DDD** si accessible
@@ -141,11 +142,11 @@ Cochez au fur et à mesure (`- [x]`).
 - [ ] 🔀 **M4** : gel du code
 
 ### Rapport (vous fournissez à P1)
-- [ ] 🔴 Données : MRL, vidéos maison, split par sujet, **limite des 2 sujets**
-- [ ] 🔴 CNN : architecture, entraînement, courbes, matrices de confusion, ROC
+- [ ] 🔴 Données : MRL, split par sujet et limites documentés dans `docs/methodologie_cnn.md` ; ajouter les vidéos maison lorsqu'elles seront disponibles
+- [x] 🔴 CNN : architecture, entraînement, résultats, matrices de confusion et ROC documentés dans `docs/methodologie_cnn.md`
 - [ ] 🔴 Comparaison EAR/CNN avec le protocole expliqué, analyse des échecs CNN
 - [ ] 🔴 Système complet : définitions, tableau par scénario, FPS ; robustesse
-- [ ] 🔴 Figures exportées dans `reports/figures/`
+- [x] 🔴 Figures CNN exportées dans `reports/figures/` ; figure CLAHE sur vraies images à produire ultérieurement
 
 ### Soutenance (vous assemblez les diapositives)
 - [ ] 🔴 Vos diapositives : CNN (2), résultats et comparaison (2), démo et limites (2) = **6 min**

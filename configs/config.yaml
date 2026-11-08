@@ -10,9 +10,12 @@ preprocessing:
   clahe: true             # CLAHE sur le canal L
   clahe_clip: 2.0
   clahe_grid: 8
+landmarks:
+  model_path: models/face_landmarker.task
 
 ear:
   threshold: 0.21         # À CALIBRER (histogrammes ouvert/fermé, notebook 02)
+  hysteresis: 0.02
   smoothing_frames: 5     # moyenne glissante de 3 à 5 frames
 
 mar:
@@ -22,6 +25,7 @@ mar:
 head_pose:
   yaw_max_deg: 30         # |yaw| au-dessus -> tête détournée (convention de signe à documenter)
   pitch_min_deg: -20      # pitch en dessous -> tête vers le bas
+  ear_valid_yaw_deg: 35   # au-delà, l'EAR n'est pas évalué
 
 timing:
   drowsy_closed_s: 2.0    # yeux fermés en continu -> SOMNOLENCE
@@ -35,7 +39,7 @@ timing:
 cnn:
   model_path: models/eye_cnn.keras
   input_size: 32          # DOIT valoir cnn_model.SIZE (l'entraînement a eu lieu à 32)
-  threshold: 0.5          # P(fermé) au-dessus -> fermé ; à rechoisir sur la validation
+  threshold: 0.37784636   # P(fermé) > seuil ; choisi sur val MRL pour un rappel >= 97 %
   # Côté du recadrage = crop_scale x distance entre les deux coins de l'œil.
   # Les images MRL montrent l'œil entier avec le sourcil en haut : si le recadrage
   # est trop serré (ou trop large) le CNN perd en précision. À ajuster en comparant
@@ -60,3 +64,7 @@ alarm:
   sample_rate: 22050
   somnolence: {freq_hz: 880, duration_s: 0.4, repeats: 2}    # aigu, deux bips
   distraction: {freq_hz: 440, duration_s: 0.25, repeats: 1}  # grave, un bip : son distinct
+
+evaluation:               # définitions : docs/definitions_evaluation.md
+  tolerance_s: 1.0        # une alerte compte pour un événement jusqu'à 1 s après sa fin
+  merge_gap_s: 0.5        # deux alertes séparées de moins de 0,5 s forment une seule alerte

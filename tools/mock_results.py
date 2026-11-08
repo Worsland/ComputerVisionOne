@@ -50,6 +50,16 @@ ATTENDU = {
 }
 
 
+# Vérité terrain des scénarios factices, au format des CSV d'annotation : (debut_s, fin_s, type).
+# Les scénarios absents (normal, clignement, regard_bref_0.8s, visage_perdu_3s) n'ont aucun événement.
+ANNOTATIONS_MOCK = {
+    "yeux_fermes_3s": [(1.0, 4.0, "yeux_fermes")],
+    "baillement": [(1.0, 3.5, "baillement")],
+    "tete_cote_3s": [(1.0, 4.0, "tete_cote")],
+    "regard_bas_3s": [(1.0, 4.0, "regard_bas")],
+}
+
+
 # ------------------------------------------------------------------ visage factice
 def fake_landmarks(ear, mar, size=(640, 480)):
     """478 points factices : un nuage en ellipse (le visage) + yeux et bouche aux bons indices.
