@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -119,3 +120,24 @@ def test_main_lance_et_libere_les_composants_sur_une_source_factice(tmp_path, mo
     assert pipeline_instances[0].times == [0.25]
     assert pipeline_instances[0].closed and alarm_instances[0].closed
     assert event_log.is_file()
+
+
+def test_main_refuse_une_video_comme_source_du_parcours_live(tmp_path, monkeypatch):
+    config = tmp_path / "config.yaml"
+    config.write_text("preprocessing:\n  clahe: true\n", encoding="utf-8")
+    monkeypatch.setattr(
+        app.cv2,
+        "VideoCapture",
+        lambda source: pytest.fail("la capture ne doit pas s'ouvrir"),
+    )
+
+    with pytest.raises(ValueError, match="nécessite une webcam"):
+        app.main(
+            [
+                "--source",
+                "sample.mp4",
+                "--config",
+                str(config),
+                "--guided-test",
+            ]
+        )

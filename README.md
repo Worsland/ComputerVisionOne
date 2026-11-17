@@ -64,11 +64,12 @@ La somnolence et la distraction au volant sont parmi les causes majeures d'accid
 - [x] Détection MediaPipe Face Landmarker et gestion de l'absence de visage
 - [x] Calcul de l'**EAR** (yeux) et du **MAR** (bouche)
 - [x] Détection temporelle des yeux fermés ; seuil de 2 s couvert par tests synthétiques
-- [ ] Mesure de la fréquence des clignements et compteur de bâillements par minute (bâillement MAR/durée implémenté)
+- [x] Mesure et affichage de la fréquence et de la durée moyenne des clignements (seuils temporels à valider sur vidéo)
+- [x] Compteur glissant des bâillements confirmés par minute (détection MAR/durée implémentée)
 - [x] CNN œil ouvert/fermé entraîné et évalué sur MRL ; comparaison EAR/CNN en vidéo encore à faire
 - [x] Machine à états temporelle (lissage, hystérésis) et alarme sonore non bloquante
 - [x] Interface OpenCV et affichage des indicateurs ; lisibilité webcam à valider
-- [ ] Évaluation chiffrée du système complet EAR contre CNN sur vidéos annotées (l'évaluation unitaire du CNN sur MRL est faite)
+- [ ] Essais fonctionnels live en modes EAR et CNN ; l'évaluation chiffrée événementielle sur vidéos annotées est facultative
 
 **Phase 2 : distraction (obligatoire, une fois la phase 1 stable)**
 
@@ -218,40 +219,25 @@ Règles de décision à écrire explicitement :
 | **YawDD** ([IEEE DataPort](https://ieee-dataport.org/documents/yawdd-yawning-detection-dataset)) | Évaluation des bâillements (MAR) | Vidéos de conducteurs ; vérifier les conditions d'accès (connexion IEEE DataPort) |
 | **NTHU-DDD** ([page du jeu](https://cv.cs.nthu.edu.tw/php/callforpaper/datasets/DDD/)) | Évaluation de la somnolence au niveau vidéo | L'accès peut nécessiter une demande : à lancer dès la semaine 1 ; prévoir un plan B si l'accès tarde |
 | **State Farm Distracted Driver** ([Kaggle](https://www.kaggle.com/c/state-farm-distracted-driver-detection)) | Option : classifier des comportements de distraction (téléphone, etc.) | Compte Kaggle et acceptation des règles ; 10 classes, fichier `driver_imgs_list.csv` avec l'identifiant du conducteur ; la vue (caméra latérale) diffère d'une webcam frontale |
-| **Vos propres vidéos** | Évaluation finale du système complet | **Indispensable** : l'équipe se filme dans des scénarios annotés |
+| **Essai webcam guidé** | Vérification fonctionnelle courte du système complet | Six exercices sont proposés à l'écran ; aucune vidéo n'est enregistrée |
+| **Vidéos annotées (optionnelles)** | Calcul de métriques événementielles (rappel, F1, fausses alertes, délai) | À envisager seulement si une évaluation quantitative complète est nécessaire |
 
-> ⚠️ Vérifiez l'accès et les licences de chaque jeu de données, et téléchargez-les dès la semaine 1. Le projet doit rester réalisable même si NTHU-DDD ou YawDD sont inaccessibles : MRL et vos vidéos suffisent pour le socle.
+> ⚠️ Vérifiez l'accès et les licences de chaque jeu de données, et téléchargez-les dès la semaine 1. Le projet reste présentable avec MRL, les tests automatiques et une démonstration webcam guidée. Les vidéos annotées ne sont pas un prérequis pour avancer.
 
 **Règle d'or : découpez train/validation/test PAR SUJET** (une personne ne doit apparaître que dans un seul sous-ensemble). Sinon le CNN mémorise les visages et votre accuracy est artificiellement gonflée. Le nom des fichiers MRL contient l'identifiant du sujet ; pour State Farm, utilisez `driver_imgs_list.csv`.
 
-### Jeu de test maison (scénarios à filmer)
+### Essai webcam guidé (sans tournage ni annotation)
 
-Chaque membre se filme en prises courtes (quelques minutes au total) dans les situations suivantes :
+Le parcours intégré demande six actions courtes : rester au repos, cligner naturellement,
+fermer les yeux, faire un coup d'œil bref, tourner la tête et regarder vers le bas.
+Il compare les états du système aux états attendus et écrit un résultat par exercice
+dans `reports/data/live_test_results.csv`. Aucune image ni vidéo n'est sauvegardée.
 
-| # | Scénario | Résultat attendu |
-|---|---|---|
-| 1 | Conduite normale, regard devant | État normal, aucune alerte |
-| 2 | Clignements naturels | Aucune alerte |
-| 3 | Yeux fermés 3 secondes | Somnolence suspectée, alarme |
-| 4 | Bâillement | Détection de bâillement |
-| 5 | Tête qui tombe vers l'avant, yeux fermés | Somnolence suspectée |
-| 6 | Coup d'œil bref au rétroviseur (moins de 1 s) | Aucune alerte |
-| 7 | Tête tournée sur le côté plus de 2 s | Distraction suspectée |
-| 8 | Regard vers le bas plus de 2 s (téléphone simulé) | Distraction suspectée |
-| 9 | Mouvements de tête modérés, yeux ouverts | Aucune fausse alerte de somnolence |
-| 10 | Avec lunettes | Comportement identique à 1, 2, 3, 7, 8 |
-| 11 | Lumière faible | Comportement identique à 1, 2, 3, 7, 8 |
-
-Annotez à la main les instants de début et de fin de chaque événement dans un fichier CSV **au format commun** de l'équipe, par exemple :
-
-```
-debut_s,fin_s,type
-12.0,15.5,yeux_fermes
-30.2,31.8,baillement
-45.0,48.0,tete_cote
-```
-
-Types suggérés : `yeux_fermes`, `baillement`, `hochement`, `tete_cote`, `regard_bas`. Les passages sans événement servent à compter les fausses alarmes. Cela fournit la vérité terrain pour mesurer les alertes manquées, les fausses alarmes et le délai de détection.
+Cet essai est une vérification fonctionnelle indicative, pas une mesure de F1 ou de
+rappel : l'action réalisée n'est pas vérifiée indépendamment et le résultat dépend
+de la webcam, de la lumière et de la personne. Les vidéos annotées restent une option
+si une évaluation événementielle quantitative est demandée. Voir le
+[protocole live simplifié](docs/scenarios_tournage.md).
 
 ---
 
@@ -338,7 +324,7 @@ pytest           # optionnel
 
 ### État actuel et vérifications sans vidéo
 
-Le pipeline, la boucle principale, le détecteur MediaPipe, les modes EAR/CNN et la machine à états sont implémentés. Les tests automatiques passent (85 tests) et les scénarios factices couvrent l'interface ainsi que l'évaluation événementielle. **Aucune vidéo maison ni validation webcam réelle n'a encore été effectuée** : les résultats synthétiques ne remplacent pas cette étape. La touche `c` affiche encore un message ; la calibration interactive n'est pas implémentée.
+Le pipeline, la boucle principale, le détecteur MediaPipe, les modes EAR/CNN et la machine à états sont implémentés. Les tests automatiques passent (96 tests) et les scénarios factices couvrent l'interface ainsi que l'évaluation événementielle. **Aucun essai webcam réel n'a encore été effectué** : le parcours guidé est prêt à être lancé, mais ses résultats restent à recueillir. La touche `c` affiche encore un message ; la calibration interactive n'est pas implémentée.
 
 ```bash
 python tools/mock_results.py --check
@@ -353,7 +339,12 @@ python src/evaluate_events.py --mock --scores reports/data/frame_scores_mock.csv
 python main.py --source 0                 # webcam
 python main.py --source video_test.mp4    # fichier vidéo
 python main.py --source 0 --mode cnn      # utiliser le CNN au lieu de l'EAR
+python main.py --source 0 --mode ear --guided-test  # parcours live guidé
 ```
+
+Dans le parcours guidé : `Espace` démarre, `n` passe l'exercice courant et `q`
+quitte. Les résultats sont enregistrés dans `reports/data/live_test_results.csv`
+par défaut ; choisissez un autre chemin avec `--live-test-results`.
 
 ---
 
@@ -441,7 +432,7 @@ def mouth_aspect_ratio(top, bottom, left, right):
 11. **Indicateurs complémentaires** : fréquence et durée des clignements, bâillements (MAR supérieur au seuil pendant plus de 1,5 s, compteur par minute). Fixer le seuil MAR sur YawDD ou sur vos vidéos.
 12. **Alarme et interface v1** (`alarm.py`, `ui.py`) : son non bloquant, état affiché (normal / somnolence suspectée), boîte verte/rouge, EAR, MAR, FPS.
 
-**Critère de sortie du jalon 2 :** modèle entraîné et sauvegardé, tableau comparatif chiffré, matrices de confusion, courbes d'apprentissage, alerte de somnolence à 2 s fonctionnelle en direct, vidéos maison annotées.
+**Critère de sortie du jalon 2 :** modèle entraîné et sauvegardé, métriques du CNN sur MRL, matrices de confusion, courbes d'apprentissage, alerte de somnolence à 2 s et parcours live guidé. Les vidéos maison annotées sont facultatives.
 
 ---
 
@@ -460,7 +451,7 @@ def mouth_aspect_ratio(top, bottom, left, right):
    - bandeau clignotant « ⚠ SOMNOLENCE SUSPECTÉE » ou « ⚠ DISTRACTION SUSPECTÉE », avec un son distinct ;
    - mention « Prototype d'aide à la prévention » ;
    - touches : `q` quitter, `m` changer de mode (EAR/CNN), `c` recalibrer.
-6. **Évaluation du système complet** (`evaluate_events.py`) : rejouer les vidéos maison annotées et calculer, par scénario et par type (somnolence, distraction) : rappel, précision et F1 au niveau événement, **fausses alarmes par minute**, **délai de détection**, FPS. Si l'accès le permet, évaluer aussi un sous-ensemble de NTHU-DDD.
+6. **Vérification live** : exécuter le parcours guidé en modes EAR et CNN, relever les résultats par exercice et les FPS. Si une évaluation quantitative est exigée, les vidéos annotées permettent ensuite de calculer rappel, précision, F1 événementiel, fausses alarmes/minute et délai avec `evaluate_events.py`.
 7. **Étude de robustesse** : mesurer les performances avec lunettes, en faible luminosité, avec des **mouvements de tête**, avec et sans CLAHE (montre l'intérêt du prétraitement), avec flou artificiel.
 8. **Option téléphone** : CNN de comportement sur State Farm (split par conducteur), à intégrer seulement si les résultats sont convaincants.
 9. **Finalisation du code** : PEP8 (`flake8` ou `black`), docstrings, `README` testé sur une machine propre, `requirements.txt` figé.
@@ -487,6 +478,11 @@ def mouth_aspect_ratio(top, bottom, left, right):
 - le **délai de détection** est le temps entre le début de l'événement annoté et le début de l'alerte (il ne peut pas être inférieur à la durée minimale de 2 s) ;
 - le rappel, la précision et le F1 se calculent à partir de ces comptes.
 
+La [méthodologie de fusion temporelle](docs/methodologie_fusion.md) détaille les
+règles implémentées et distingue les paramètres initiaux des validations vidéo
+encore à réaliser. Voir aussi les [définitions de l'évaluation événementielle](docs/definitions_evaluation.md)
+et la [méthodologie du CNN](docs/methodologie_cnn.md).
+
 **Pour la sécurité, le rappel est plus important que la précision** : une somnolence manquée est plus grave qu'une fausse alarme. Mais un taux de fausses alertes élevé pousse le conducteur à désactiver le système. Discutez ce compromis dans le rapport.
 
 **Résultats à présenter (figures du rapport) :**
@@ -510,9 +506,9 @@ def mouth_aspect_ratio(top, bottom, left, right):
 |---|---|---|
 | **A** | Vision classique : prétraitement, landmarks, géométrie | `preprocessing.py` (débruitage, CLAHE), `landmarks.py`, `features.py` (EAR, MAR, clignements, **pose de la tête**), tests unitaires, choix des seuils EAR, MAR et yaw/pitch, calibration, évaluation de l'EAR comme classifieur, étude de robustesse (lunettes, lumière, mouvements de tête, avec/sans CLAHE) |
 | **B** | Données et deep learning | Téléchargement et exploration des données (MRL, YawDD, NTHU-DDD, State Farm), split par sujet, `cnn_model.py`, `train_cnn.py`, `evaluate.py` (métriques, matrices de confusion, ROC), recadrage des yeux et prédiction du CNN, comparaison EAR/CNN (classifieur puis système complet), option CNN téléphone |
-| **C** | Système, temps réel et rapport | Dépôt et organisation, `state_machine.py` (hystérésis, alerte 2 s, **fusion temporelle et états**, bâillement, distraction, PERCLOS), `alarm.py`, `ui.py`, `main.py`, `configs/config.yaml`, `evaluate_events.py`, mesure des FPS, pilotage des vidéos maison, assemblage du rapport et des diapositives |
+| **C** | Système, temps réel et rapport | Dépôt et organisation, `state_machine.py` (hystérésis, alerte 2 s, **fusion temporelle et états**, bâillement, distraction, PERCLOS), `alarm.py`, `ui.py`, `main.py`, `configs/config.yaml`, `evaluate_events.py`, parcours live guidé et FPS, assemblage du rapport et des diapositives |
 
-*Tâches partagées : tous filment et annotent leurs vidéos maison, chacun rédige la partie du rapport correspondant à son bloc, chacun prépare ses diapositives (environ 4 min de parole chacun).*
+*Tâches partagées : tous exécutent le parcours webcam guidé ; le tournage et l'annotation sont facultatifs. Chacun rédige la partie du rapport correspondant à son bloc et prépare ses diapositives (environ 4 min de parole chacun).*
 
 Chacun doit pouvoir expliquer **tout** le pipeline, car chaque étudiant est interrogé individuellement. Tenez le tableau des contributions à jour dans le rapport au fil des semaines.
 

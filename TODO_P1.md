@@ -37,7 +37,7 @@ Cochez au fur et à mesure (`- [x]`).
 - [x] 🔴 `features.py` : `eye_aspect_ratio`, `mouth_aspect_ratio` (formes et coordonnées invalides rejetées)
 - [x] 🔴 `tests/test_features.py` : valeurs synthétiques connues, invariance à l'échelle et entrées invalides
 - [x] 🔴 `main.py` : `--source`, `--mode`, `--no-clahe`, boucle, affichage via `ui.draw`
-- [ ] 🔀 **M0** : tests automatiques passés (85 tests), mais démarrage et FPS webcam encore à vérifier en présentiel
+- [ ] 🔀 **M0** : tests automatiques passés (96 tests), mais démarrage et FPS webcam encore à vérifier en présentiel
 
 ---
 
@@ -46,7 +46,7 @@ Cochez au fur et à mesure (`- [x]`).
 - [x] 🔴 `Pipeline.process` réel : prétraitement, landmarks, EAR, MAR, remplit `FrameResult`
 - [ ] 🔴 Notebook `02_ear_threshold` : EAR yeux ouverts / fermés (webcam), histogrammes
 - [x] 🔴 Seuil EAR initial dans `config.yaml` (à calibrer sur vidéo)
-- [ ] 🔴 Mesurer la fréquence et la durée moyenne des clignements
+- [x] 🔴 Mesurer et afficher la fréquence des clignements sur 60 s et leur durée moyenne ; seuils initiaux 0,1–0,4 s à valider sur vidéo
 - [x] 🔴 `state_machine.py` : lissage, hystérésis et chronométrage sur le temps réel
 - [x] 🔴 Alerte somnolence si fermeture continue supérieure à 2 s (tests synthétiques)
 - [x] 🔴 `tests/test_state_machine.py` : durées, distraction, priorité et visage perdu (tests synthétiques)
@@ -58,17 +58,17 @@ Cochez au fur et à mesure (`- [x]`).
 
 ## 📅 Semaines 3-4 : vers 🔀 M2 (somnolence complète)
 
-- [ ] 🔴 Bâillement : MAR supérieur au seuil plus de 1,5 s ; compteur par minute à ajouter
-- [ ] 🔴 Fixer le seuil MAR sur vos vidéos (et YawDD si disponible)
+- [x] 🔴 Bâillement : détection après 1,5 s et compteur glissant par minute implémentés
+- [ ] 🔴 Vérifier le seuil MAR pendant les essais live (YawDD reste facultatif)
 - [x] 🔴 `Pipeline` en modes `ear`, `cnn` et `both`
 - [x] 🔴 `degrade(frame, kind, level)` : assombrir, flouter, bruiter (intensité 0 à 1, bruit reproductible avec un générateur fourni)
-- [ ] 🔴 **Analyse des échecs EAR** : 10 à 20 faux positifs et faux négatifs sauvegardés, causes identifiées, 1 paragraphe
+- [ ] 🟢 **Analyse des échecs EAR sur vidéos** : facultative ; si des vidéos annotées sont disponibles, relever quelques faux positifs/négatifs et leurs causes
 - [ ] 🔴 Ajuster `ear_threshold` avec le résultat de la validation faite par P2
-- [ ] 🔴 Filmer les vidéos maison définitives avec P2 (au moins une avec lunettes, une en faible lumière)
-- [ ] 🟡 Inviter 1 ou 2 volontaires extérieurs à se filmer 3 à 5 minutes
+- [ ] 🔴 Exécuter le parcours webcam guidé en mode EAR et relever les faux états éventuels
+- [ ] 🟡 Répéter avec des lunettes, en faible lumière ou avec un volontaire si ces essais sont réalisables
 - [x] 🔴 Premier jet de `head_pose` (`solvePnP`) ; testé sur poses synthétiques, à confirmer sur mouvements réels
 - [ ] 🟡 Rédiger la méthodologie de votre bloc (prétraitement, EAR, MAR)
-- [ ] 🔀 **M2** : `--mode cnn` fonctionne, l'export de P2 tourne sur une vidéo annotée
+- [ ] 🔀 **M2** : `--mode cnn` fonctionne et le parcours live guidé est testé dans les deux modes
 
 ---
 
@@ -76,8 +76,8 @@ Cochez au fur et à mesure (`- [x]`).
 
 ### Distraction et fusion
 - [x] 🔴 `head_pose` (`solvePnP`) et convention de signe documentée ; le lissage/validation réelle reste à faire
-- [ ] 🔴 Vérifier les angles en bougeant réellement la tête (option : comparer à la matrice de transformation du Face Landmarker)
-- [ ] 🔴 Tracer yaw/pitch dans le temps, **choisir les seuils** (points de départ : |yaw| 30°, pitch -20°)
+- [ ] 🔴 Vérifier les angles en bougeant réellement la tête pendant le parcours guidé
+- [ ] 🔴 Ajuster yaw/pitch à partir des essais live (points de départ : |yaw| 30°, pitch -20°) ; le tracé sur vidéo est facultatif
 - [x] 🔴 État distraction : |yaw| ou pitch bas maintenu plus de 2 s (test synthétique)
 - [x] 🔴 Un coup d'œil bref (rétroviseur, moins de 1 s) ne déclenche rien (test synthétique)
 - [x] 🔴 EAR non évalué quand |yaw| dépasse `ear_valid_yaw_deg`
@@ -86,7 +86,7 @@ Cochez au fur et à mesure (`- [x]`).
 - [ ] 🟡 Calibration de 10 s au démarrage (seuil ≈ 75 % de l'EAR moyen), touche `c` (pas encore implémentée)
 - [ ] 🟡 Hochements de tête (chute répétée du pitch)
 - [ ] 🟢 Direction du regard par l'iris
-- [ ] 🔀 **M3** : scénarios 6, 7, 8 se comportent comme prévu ; `evaluate_events` de P2 produit son tableau
+- [ ] 🔀 **M3** : les exercices de tête tournée et regard vers le bas du parcours guidé déclenchent les états attendus
 
 ### Qualité et gel
 - [ ] 🔴 `black` / `flake8` sur vos fichiers, docstrings sur chaque fonction publique
@@ -96,7 +96,7 @@ Cochez au fur et à mesure (`- [x]`).
 
 ### Rapport (vous assemblez)
 - [ ] 🔴 Introduction, objectifs, avertissement prototype, schéma du pipeline
-- [ ] 🔴 Méthodologie : prétraitement + figure CLAHE, EAR, MAR, clignements, pose de la tête, PERCLOS (justification mathématique)
+- [ ] 🔴 Méthodologie : prétraitement + figure CLAHE, EAR, MAR, clignements, pose de la tête, PERCLOS (justification mathématique et validation réelle)
 - [ ] 🔴 Fusion temporelle : états, priorités, choix des seuils
 - [ ] 🔴 Analyse des échecs EAR et analyse de robustesse (chiffres fournis par P2)
 - [ ] 🔴 Intégrer la partie de P2 (données, CNN, évaluation)

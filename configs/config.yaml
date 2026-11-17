@@ -34,6 +34,8 @@ timing:
   face_lost_s: 2.0        # sans visage plus longtemps -> VISAGE_PERDU
   perclos_window_s: 60
   perclos_threshold: 0.15
+  blink_min_s: 0.1        # durée minimale pour compter un clignement
+  blink_max_s: 0.4        # une fermeture plus longue n'est pas comptée comme clignement
 
 # ------------------------------------------------------------- P2
 cnn:

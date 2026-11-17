@@ -100,7 +100,7 @@ def draw(frame, result, cfg=None):
         _texte(frame, txt, ((w - tw) // 2, int(hb * 0.68)), 0.9 * k, tc, 2)
 
     # ---- 3. Panneau d'indicateurs (haut gauche, sous le bandeau)
-    px, py, pw, ph = int(8 * k), hb + int(8 * k), int(250 * k), int(178 * k)
+    px, py, pw, ph = int(8 * k), hb + int(8 * k), int(250 * k), int(198 * k)
     _fond(frame, px, py, px + pw, py + ph)
     pas = int(19 * k)
     y = py + pas
@@ -108,6 +108,8 @@ def draw(frame, result, cfg=None):
     lignes = [f"EAR {_fmt(result.ear)}", f"MAR {_fmt(result.mar)}",
               f"Yaw {_fmt(result.yaw, 0, ' deg')}   Pitch {_fmt(result.pitch, 0, ' deg')}",
               f"PERCLOS {_fmt(result.perclos)}", f"Fermeture {result.closed_duration_s:.1f} s",
+              f"Clignements/min {result.blink_count_per_min}   moy {_fmt(result.blink_mean_duration_s, 2, ' s')}",
+              f"Baillements/min {result.yawns_per_min}",
               f"Mode {result.mode.upper()}" + (f"   CNN {_fmt(result.cnn_prob)}" if result.cnn_prob is not None else "")]
     for i, ligne in enumerate(lignes):
         _texte(frame, ligne, (px + 6, y + pas * (i + 1)), 0.45 * k, (255, 255, 255))
@@ -121,4 +123,26 @@ def draw(frame, result, cfg=None):
     _fond(frame, 0, h - int(24 * k), w, h)
     _texte(frame, ui.get("disclaimer", "Prototype d'aide a la prevention - non certifie"),
            (int(8 * k), h - int(8 * k)), 0.45 * k, (255, 255, 255))
+    return frame
+
+
+def draw_guided_overlay(frame, lines):
+    """Affiche les consignes du test live sans masquer l'essentiel de la frame."""
+    h, w = frame.shape[:2]
+    k = w / 640.0
+    line_height = max(20, int(25 * k))
+    margin = max(6, int(8 * k))
+    panel_height = line_height * len(lines) + 2 * margin
+    y0 = max(0, h - panel_height - int(30 * k))
+    _fond(frame, int(8 * k), y0, w - int(8 * k), y0 + panel_height, alpha=0.78)
+    for index, line in enumerate(lines):
+        color = (0, 230, 255) if index == 0 else (255, 255, 255)
+        _texte(
+            frame,
+            line,
+            (int(16 * k), y0 + margin + line_height * (index + 1) - int(5 * k)),
+            0.52 * k,
+            color,
+            1,
+        )
     return frame

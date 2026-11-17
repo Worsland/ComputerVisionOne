@@ -192,7 +192,7 @@ Les seuils EAR et pose de tête restent des points de départ à valider sur les
 
 ### 3.6 Formats de fichiers partagés
 
-**Nommage des vidéos maison** (dans `data/raw/home_videos/`) : `{sujet}_{scenario:02d}_{variante}.mp4`, par exemple `p1_03_yeux_fermes.mp4`. Sujets : `p1`, `p2`, puis `ext1`, `ext2`... pour d'éventuels volontaires extérieurs. L'annotation porte le même nom en `.csv`.
+Le parcours webcam guidé (`python main.py --source 0 --mode ear --guided-test`) est le protocole de vérification par défaut : il ne demande ni enregistrement ni annotation. Les vidéos maison et leur annotation CSV restent une option si une évaluation événementielle quantitative est demandée ; le format ci-dessous est conservé pour ce cas.
 
 **CSV d'annotation** (un par vidéo) :
 
@@ -230,7 +230,7 @@ Vous n'avez besoin ni du CNN ni de l'interface finale :
 - **Affichage provisoire** : dans `main.py`, gardez une fonction `debug_overlay(frame, result)` en `cv2.putText` simple. Quand `ui.draw` de P2 arrive (M0 ou M1), vous la remplacez par un appel à `ui.draw`.
 - **CNN absent** : `Pipeline` en mode `ear` ne doit pas importer TensorFlow. Importez `eye_classifier` seulement quand `mode` vaut `cnn` ou `both`.
 - **Machine à états** : testez-la **sans caméra**, avec des séquences synthétiques (liste de `FrameResult` avec des EAR, yaw, pitch inventés). C'est le moyen le plus rapide d'attraper les bugs de logique.
-- **Données** : filmez-vous (webcam) pour mesurer vos EAR et vos angles. Aucun jeu externe n'est nécessaire pour votre bloc.
+- **Données** : utilisez le parcours webcam guidé pour observer l'EAR et les angles. Aucun tournage ni jeu externe n'est nécessaire pour avancer ; les vidéos annotées sont facultatives.
 - **Contrôle avant chaque pull request** : `pytest` passe, `python main.py --source 0` tourne, 15 FPS ou plus.
 
 ---
@@ -321,7 +321,7 @@ Chaque personne avance seule entre deux points de fusion, puis vous faites une *
 |---|---|---|---|---|
 | **M0** : contrat figé | Fin semaine 1 | `contract.py`, `config.yaml`, `main.py`, `Pipeline` (même partiel), landmarks + EAR/MAR si prêts | Stubs de `eye_classifier.py`, `ui.draw` v0, `alarm.py`, `tools/mock_results.py` ; MRL exploré, splits faits | `python main.py --source 0` ouvre la fenêtre et affiche des valeurs sans planter ; `pytest` passe |
 | **M1** : démo EAR/MAR | Fin semaine 2 | Pipeline réelle (prétraitement, landmarks, EAR, MAR), seuil initial, machine à états v1 | `ui` v1 (états, jauges), `alarm` réel, premières vidéos | Démo à 15 FPS ou plus, alerte à 2 s avec son |
-| **M2** : somnolence complète | Fin semaine 4 | Clignements, bâillements, machine à états testée, `degrade()`, `head_pose` brute | CNN entraîné, `eye_classifier` réel, `export_frame_scores`, tableau EAR/CNN, vidéos annotées | `--mode cnn` fonctionne ; l'export tourne sur une vidéo annotée |
+| **M2** : somnolence complète | Fin semaine 4 | Clignements, bâillements, machine à états testée, `degrade()`, `head_pose` brute | CNN entraîné, `eye_classifier` réel, parcours live guidé | `--mode cnn` fonctionne ; les essais webcam restent à faire |
 | **M3** : distraction | Milieu semaine 5 | `head_pose` finalisée, distraction, fusion des trois états | `ui` à trois états, sons distincts, `evaluate_events` sur la vraie pipeline | Scénarios 6, 7, 8 se comportent comme prévu ; le tableau d'événements est produit |
 | **M4** : gel du code | Début semaine 6 | Qualité du code, `requirements.txt`, test sur machine propre | Évaluations de robustesse, tableau par scénario, vidéo de secours | Plus aucune nouvelle fonctionnalité : rapport et diapositives |
 

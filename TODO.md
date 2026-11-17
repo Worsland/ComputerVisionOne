@@ -1,7 +1,7 @@
 # ✅ TODO : Détection de somnolence et de distraction du conducteur
 
-**Organisation actuelle :** le travail P1 et P2 est réalisé par la même personne. Dans ce suivi, A correspond à P1, B à P2 et C à l'intégration ; les validations qui nécessitent les vidéos maison restent à faire après leur tournage.
-**Dernière mise à jour : 7 novembre 2026.** Le pipeline et le classifieur sont implémentés ; les 85 tests passent. Les vidéos maison et l'essai webcam réel ne sont pas encore faits.
+**Organisation actuelle :** le travail P1 et P2 est réalisé par la même personne. Dans ce suivi, A correspond à P1, B à P2 et C à l'intégration ; les essais webcam guidés sont le prochain contrôle manuel.
+**Dernière mise à jour : 17 novembre 2026.** Le pipeline, le classifieur et le parcours live guidé sont implémentés ; les 96 tests passent. Aucun essai webcam réel n'a encore été fait.
 
 **Légende des rôles :**
 **A** = vision classique : prétraitement, landmarks, EAR/MAR, pose de la tête, seuils ·
@@ -21,9 +21,9 @@ Cochez au fur et à mesure (`- [x]`). Priorité : 🔴 indispensable · 🟡 imp
 
 | Rôle | Modules propriétaires | Livrables clés |
 |---|---|---|
-| **A / P1** | `preprocessing.py`, `landmarks.py`, `features.py`, notebook `02_ear_threshold` | Géométrie, prétraitement et pose ; validation sur vidéos, seuils et robustesse réels restent à faire |
-| **B / P2** | notebooks `01_exploration` et `03_cnn_training`, `cnn_model.py`, `train_cnn.py`, `evaluate.py` | Données, CNN et évaluation MRL faits ; comparaison EAR/CNN sur vidéos reste à faire |
-| **C / intégration** | `state_machine.py`, `alarm.py`, `ui.py`, `main.py`, `evaluate_events.py`, `configs/config.yaml` | Pipeline et tests synthétiques faits ; validation webcam/vidéo, rapport final et soutenance restent à faire |
+| **A / P1** | `preprocessing.py`, `landmarks.py`, `features.py`, notebook `02_ear_threshold` | Géométrie, prétraitement et pose ; validation des seuils et de la robustesse par essais webcam guidés reste à faire |
+| **B / P2** | notebooks `01_exploration` et `03_cnn_training`, `cnn_model.py`, `train_cnn.py`, `evaluate.py` | Données, CNN et évaluation MRL faits ; comparaison live EAR/CNN reste à faire |
+| **C / intégration** | `state_machine.py`, `alarm.py`, `ui.py`, `main.py`, `evaluate_events.py`, `configs/config.yaml` | Pipeline, tests synthétiques et parcours live guidé faits ; essais webcam, rapport final et soutenance restent à faire |
 
 Une seule personne porte actuellement les responsabilités P1 et P2 ; les rôles ci-dessus décrivent les blocs de travail, pas trois contributeurs confirmés.
 
@@ -31,7 +31,7 @@ Une seule personne porte actuellement les responsabilités P1 et P2 ; les rôles
 - **A → B / C** : signature de `landmarks.py` (format des points en pixels, cas « visage perdu ») et de `features.py` (`eye_aspect_ratio`, `mouth_aspect_ratio`, `head_pose` qui renvoie yaw/pitch/roll, convention de signe documentée).
 - **B → C** : fonction de prédiction du CNN (entrée : recadrage d'œil, sortie : probabilité « fermé »).
 - **A + B + C** : clés du fichier `configs/config.yaml` (seuils EAR, MAR, yaw, pitch, durées, tailles).
-- **C → Tous** : noms des **états du conducteur** (`NORMAL`, `SOMNOLENCE_SUSPECTEE`, `DISTRACTION_SUSPECTEE`, éventuellement `VISAGE_PERDU`) et **format commun des CSV d'annotation** (`debut_s,fin_s,type`).
+- **C → Tous** : noms des **états du conducteur** (`NORMAL`, `SOMNOLENCE_SUSPECTEE`, `DISTRACTION_SUSPECTEE`, éventuellement `VISAGE_PERDU`) et format du CSV de résultats du parcours live.
 
 **Charge par jalon** : C pose les bases du système dès le jalon 2 (machine à états de somnolence, alarme, interface v1) pour que la distraction arrive à temps au jalon 3. A est le plus chargé au jalon 3 (pose de la tête, seuils, robustesse) : C et B l'aident pour les vidéos et l'intégration.
 
@@ -58,7 +58,7 @@ Une seule personne porte actuellement les responsabilités P1 et P2 ; les rôles
 ### Données (B)
 - [x] 🔴 Télécharger le **MRL Eye Dataset**
 - [ ] 🟡 Télécharger **YawDD** (ou repérer une alternative si l'accès est bloqué)
-- [ ] 🟡 Demander/télécharger **NTHU-DDD** ; décider vite s'il est exploitable (plan B : MRL + vidéos maison)
+- [ ] 🟡 Demander/télécharger **NTHU-DDD** ; décider vite s'il est exploitable (plan B : MRL + essais webcam guidés)
 - [ ] 🟢 Télécharger **State Farm** (Kaggle), uniquement pour l'option téléphone
 - [x] 🔴 Explorer : nombre d'images par classe, par sujet, déséquilibre, exemples (notebook `01_exploration`)
 - [x] 🔴 Écrire le script de **split par sujet** (train/val/test), sans aucun sujet partagé
@@ -81,14 +81,15 @@ Une seule personne porte actuellement les responsabilités P1 et P2 ; les rôles
 
 ### Prototype et mesures (A + C)
 - [x] 🔴 **C** : boucle d'acquisition webcam/fichier et affichage avec UI intégrée ; un essai webcam réel reste nécessaire
-- [ ] 🔴 **A** : enregistrer des EAR yeux ouverts / fermés et tracer les histogrammes (vidéo/webcam nécessaire)
+- [ ] 🔴 **A** : vérifier les valeurs EAR en direct pendant le parcours guidé ; tracer les histogrammes seulement si un jeu d'images/vidéos est disponible
 - [x] 🔴 **A** : définir un seuil EAR initial dans `configs/config.yaml` (à valider sur vidéos)
 - [x] 🔴 **C** : créer `configs/config.yaml` avec les clés du pipeline et les paramètres partagés
 
-### Vidéos maison (C pilote, Tous filment)
-- [x] 🔴 **C** : écrire le script des **11 scénarios** à filmer
-- [x] 🔴 **C** : fixer le format commun des CSV d'annotation (`debut_s,fin_s,type`) et ajouter leur vérification
-- [ ] 🟡 **Tous** : premier enregistrement de test par chaque membre (3 vidéos d'environ 1 min)
+### Essais webcam guidés (C pilote, Tous testent)
+- [x] 🔴 **C** : intégrer six consignes live et enregistrer un résultat `PASS` / `FAIL` / `skipped` par exercice
+- [x] 🔴 **C** : ne sauvegarder aucune image ou vidéo pendant le parcours guidé
+- [ ] 🔴 **Tous** : lancer le parcours une fois en mode EAR et une fois en mode CNN, puis relever les problèmes détectés
+- [ ] 🟡 **Tous** : répéter avec lunettes ou éclairage faible si ces conditions sont faciles à tester
 
 ### ✔ Critère de sortie du jalon 1
 - [ ] La démo EAR/MAR tourne en direct à 15 FPS ou plus (mesure webcam requise)
@@ -116,24 +117,24 @@ Une seule personne porte actuellement les responsabilités P1 et P2 ; les rôles
 - [x] 🔴 Mesurer le temps d'inférence par image (ne constitue pas le FPS du pipeline complet)
 
 ### EAR comme classifieur (A + B)
-- [ ] EAR sur MRL : non applicable, ces données sont des yeux recadrés sans visage/landmarks ; comparer sur les mêmes vidéos maison
-- [ ] 🔴 **A** : balayer et choisir le seuil EAR sur des vidéos de validation annotées uniquement (vidéos à tourner)
-- [ ] 🔴 **B** : évaluer le seuil EAR sur les vidéos de test et produire les métriques/ROC (vidéos à tourner)
-- [ ] 🔴 **A + B** : **tableau comparatif EAR contre CNN** sur les vidéos (à faire après tournage)
+- [x] EAR sur MRL : non applicable, ces données sont des yeux recadrés sans visage/landmarks
+- [ ] 🔴 **A + B** : comparer le comportement EAR/CNN en lançant le parcours live guidé dans les deux modes ; vidéos annotées facultatives pour une comparaison quantitative
+- [ ] 🟢 **A + B** : balayage de seuil, métriques/ROC EAR et tableau chiffré sur vidéos annotées si une évaluation événementielle est demandée
 
 ### Analyse des échecs (A + B)
-- [ ] 🔴 **A** : sauvegarder et analyser 10 à 20 faux positifs et faux négatifs de l'EAR (vidéos à tourner)
+- [ ] 🟢 **A** : analyser des faux positifs/négatifs EAR sur vidéos si des annotations sont disponibles ; sinon noter les erreurs observées pendant les essais live
 - [x] 🔴 **B** : sauvegarder 10 à 20 faux positifs et faux négatifs du CNN sur MRL
-- [ ] 🔴 **A** : identifier les causes d'erreur EAR sur vidéos ; causes d'erreurs CNN sur MRL documentées dans `docs/methodologie_cnn.md`
-- [ ] 🟡 **A** : rédiger l'analyse EAR après les vidéos ; **B** : compléter l'analyse CNN à partir des figures MRL
+- [ ] 🔴 **A** : relever les causes d'erreur EAR observées en live ; l'analyse quantitative frame par frame reste facultative
+- [ ] 🟡 **A** : rédiger les observations EAR ; **B** : compléter l'analyse CNN à partir des figures MRL
 
 ### Somnolence temporelle et alerte (C, avec A pour les seuils)
 - [x] 🔴 **C** : `state_machine.py` : lissage, hystérésis et durées minimales
 - [x] 🔴 **C** : chronomètre de fermeture continue, alerte somnolence à 2 s (tests synthétiques)
 - [x] 🔴 **C + A** : séquences synthétiques vérifiant qu'un clignement bref ne déclenche pas l'alerte
 - [x] 🔴 **C** : tests de machine à états (fermeture prolongée, distraction, visage perdu)
-- [ ] 🔴 **A + C** : mesurer et afficher fréquence/durée des clignements
-- [ ] 🔴 **A + C** : ajouter le compteur de bâillements par minute et fixer le seuil MAR sur vidéos ; détection MAR/durée implémentée
+- [x] 🔴 **A + C** : mesurer et afficher fréquence/durée moyenne des clignements sur 60 s (seuils de durée à valider sur vidéo)
+- [x] 🔴 **A + C** : ajouter un compteur glissant de bâillements confirmés par minute ; détection MAR/durée implémentée
+- [ ] 🔴 **A + C** : vérifier le seuil MAR pendant les essais live ; vidéos de bâillement annotées facultatives
 - [x] 🔴 **C** : `alarm.py` : son non bloquant avec `pygame.mixer` ; écoute et validation sur poste réel à faire
 - [x] 🔴 **C** : `ui.py` : état, couleurs, EAR, MAR, pose, PERCLOS et FPS ; lisibilité webcam à vérifier
 
@@ -143,19 +144,18 @@ Une seule personne porte actuellement les responsabilités P1 et P2 ; les rôles
 - [ ] 🟡 **C** : comparer les FPS end-to-end en modes EAR et CNN (webcam/vidéos requises)
 
 ### Poursuite du travail (Tous)
-- [ ] 🔴 **Tous** : filmer les vidéos maison définitives et les annoter au format CSV commun ; **à faire en dernier**, après les tâches indépendantes des vidéos
-- [ ] 🟡 **Tous** : filmer aussi avec lunettes et en faible lumière (au moins un membre qui porte des lunettes)
-- [ ] 🟡 **Tous** : filmer dès maintenant les scénarios de distraction (tête de côté, regard vers le bas, rétroviseur) pour que A règle la pose de la tête au jalon 3
+- [x] 🔴 **C** : remplacer le protocole de tournage obligatoire par un parcours live guidé, documenté dans `docs/scenarios_tournage.md`
+- [ ] 🔴 **Tous** : exécuter le parcours guidé en EAR et CNN ; vidéos et annotations restent facultatives, seulement si des métriques événementielles sont exigées
 
 ### Rapport au fil de l'eau (Tous)
 - [x] 🟡 Rédiger la première version de la méthodologie CNN et des définitions d'évaluation ; compléter la méthodologie système après validation vidéo
 
 ### ✔ Critère de sortie du jalon 2
 - [x] Modèle CNN sauvegardé dans `models/`
-- [ ] Tableau comparatif EAR/CNN chiffré
+- [ ] Comparaison EAR/CNN issue des parcours webcam (résultats fonctionnels, pas des métriques scientifiques)
 - [x] Matrices de confusion, ROC et courbes d'apprentissage CNN exportées dans `reports/figures/`
 - [ ] Alerte de somnolence à 2 s fonctionnelle en direct, avec son et état affiché
-- [ ] Vidéos maison annotées
+- [x] Vidéos maison annotées retirées des prérequis ; protocole live guidé disponible
 
 ---
 
@@ -163,8 +163,8 @@ Une seule personne porte actuellement les responsabilités P1 et P2 ; les rôles
 
 ### Pose de la tête et distraction (A + C)
 - [x] 🔴 **A** : `features.py` : `head_pose` avec `solvePnP`, angles yaw/pitch/roll et convention de signe documentée
-- [ ] 🔴 **A** : vérifier les angles en bougeant réellement la tête face à la caméra
-- [ ] 🔴 **A** : tracer yaw et pitch dans le temps sur les vidéos maison, **choisir les seuils** (points de départ : |yaw| ≈ 30°, pitch ≈ -20°) et les mettre dans `config.yaml`
+- [ ] 🔴 **A** : vérifier les angles en bougeant réellement la tête face à la caméra pendant le parcours guidé
+- [ ] 🔴 **A** : ajuster les seuils yaw/pitch à partir des essais live (points de départ : |yaw| ≈ 30°, pitch ≈ -20°) ; le tracé sur vidéo est facultatif
 - [x] 🔴 **C** : état **distraction suspectée** si yaw ou pitch dépasse le seuil plus de 2 s (tests synthétiques)
 - [x] 🔴 **C + A** : test synthétique qu'un coup d'œil bref (moins de 1 s) ne déclenche pas d'alerte
 - [x] 🟡 **C** : ne pas évaluer l'EAR quand |yaw| dépasse le seuil de validité configuré
@@ -190,28 +190,28 @@ Une seule personne porte actuellement les responsabilités P1 et P2 ; les rôles
 
 ### Évaluation du système complet (C pilote, A + B contribuent)
 - [x] 🔴 **C** : `evaluate_events.py` calcule les métriques événementielles ; export et résultat synthétiques vérifiés
-- [ ] 🔴 **C** : mesurer les FPS moyens du système complet sur des vidéos réelles
+- [ ] 🔴 **C** : mesurer les FPS moyens du système complet pendant un essai webcam
 - [x] 🔴 **C** : définir événement détecté, fausse alerte et délai avant les mesures (`docs/definitions_evaluation.md`)
-- [ ] 🔴 **A** : mesurer la robustesse réelle (éclairage, lunettes, mouvements, CLAHE) sur vidéos ; dégradations synthétiques sont implémentées
-- [ ] 🔴 **B** : comparer EAR et CNN **dans le système complet** (alertes manquées et fausses alarmes selon le mode)
+- [ ] 🔴 **A** : observer la robustesse en éclairage/lunettes/mouvements lors des essais live ; ne pas présenter ces observations comme une mesure quantitative
+- [ ] 🔴 **B** : comparer EAR et CNN **dans le système complet** en lançant le même parcours séparément dans chaque mode
 - [ ] 🟡 **B** : évaluer un sous-ensemble de **NTHU-DDD** si l'accès est obtenu
-- [ ] 🔴 **A + B + C** : compiler les résultats réels dans un tableau par scénario après tournage
+- [ ] 🔴 **A + B + C** : compiler les résultats `PASS` / `FAIL` par exercice et par mode après les essais webcam
 
 ### Qualité du code (Tous, chacun sur ses modules)
 - [ ] 🔴 Passer `black` / `flake8` (outils absents du venv lors de la dernière vérification)
 - [ ] 🔴 Docstrings et commentaires sur chaque fonction publique
 - [ ] 🔴 **C** : vérifier et figer `requirements.txt` (`pip freeze`)
 - [ ] 🔴 **A** : tester l'installation sur une machine propre
-- [ ] 🔴 **B** : vérifier que `python main.py --source 0` marche depuis un clone neuf (essai webcam réel requis)
+- [ ] 🔴 **B** : vérifier que `python main.py --source 0 --guided-test` marche depuis un clone neuf (essai webcam réel requis)
 - [ ] 🟡 **B** : nettoyer les notebooks (ordre d'exécution, sorties conservées)
 
 ### Rapport (C assemble, chacun rédige sa partie, tous relisent)
 - [ ] 🔴 **C** : introduction (contexte, choix du sujet, objectifs, **avertissement prototype**) et schéma du pipeline
 - [ ] 🔴 **A** : compléter la méthodologie du prétraitement, EAR/MAR, clignements, pose et PERCLOS ; ajouter résultats réels CLAHE/robustesse
 - [x] 🔴 **B** : première méthodologie des données et du CNN avec résultats, courbes, matrices de confusion et ROC (`docs/methodologie_cnn.md`)
-- [ ] 🔴 **C** : rédiger la méthodologie de fusion temporelle (états, priorités, seuils)
+- [x] 🔴 **C** : rédiger la méthodologie de fusion temporelle (états, priorités, seuils initiaux ; validation vidéo encore à faire, `docs/methodologie_fusion.md`)
 - [ ] 🔴 **A + B** : analyse des cas d'échec
-- [ ] 🔴 **C** : résultats du système complet (tableau par scénario, FPS), conclusion, **limites du système** (pas un dispositif certifié, caméra infrarouge, vibrations, embarqué) et **tableau des contributions individuelles**
+- [ ] 🔴 **C** : résultats du système complet (tableau live par exercice, FPS), conclusion, **limites du système** (prototype indicatif, caméra infrarouge, vibrations, embarqué) et **tableau des contributions individuelles**
 - [ ] 🔴 **C** : vérifier la longueur : **6 à 10 pages**, export PDF
 - [ ] 🟡 **Tous** : relecture croisée (orthographe, légendes des figures, références)
 
@@ -223,7 +223,7 @@ Une seule personne porte actuellement les responsabilités P1 et P2 ; les rôles
   - **C** : contexte (1) + pipeline et fusion temporelle (2) + conclusion et limites (1)
 - [ ] 🔴 Chacun maîtrise tout le pipeline (questions individuelles)
 - [ ] 🔴 **Deux répétitions chronométrées** (20 min au total)
-- [ ] 🔴 **C** : script de démo de 5 min : normal, clignement, yeux fermés (alarme), bâillement, tête baissée, tête tournée ou regard vers le bas (distraction), coup d'œil bref sans alerte, bascule EAR/CNN (A et B se partagent les rôles de « conducteur » et de « pilote » pendant la démo)
+- [ ] 🔴 **C** : répéter le parcours guidé en démonstration (normal, clignements, yeux fermés, coup d'œil bref, tête tournée, regard vers le bas) ; lancer séparément les modes EAR et CNN
 - [ ] 🔴 **Vidéo de secours** de la démo, au cas où la webcam échoue
 - [ ] 🟡 Préparer les réponses aux questions probables (voir ci-dessous)
 - [ ] 🟡 Tester sur l'ordinateur de présentation (ou prévoir son propre portable, câble et adaptateur)
@@ -272,4 +272,4 @@ Une seule personne porte actuellement les responsabilités P1 et P2 ; les rôles
 **À 3, attention au goulot :**
 - si A prend du retard sur `landmarks.py`, B et C sont bloqués (recadrage des yeux, démo). Livrez une première version de `landmarks.py` et `features.py` avant la fin de la semaine 1, même imparfaite ;
 - si A prend du retard sur `head_pose`, C ne peut pas faire la distraction : livrez d'abord une version brute (yaw/pitch sans lissage) au début du jalon 3, puis affinez ;
-- si l'accès à un jeu de données tarde, ne bloquez pas : MRL et vos vidéos maison suffisent pour le socle.
+- si l'accès à un jeu de données tarde, ne bloquez pas : MRL, les tests automatiques et le parcours webcam guidé suffisent pour avancer.

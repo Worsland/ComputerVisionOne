@@ -119,7 +119,10 @@ class FrameResult:
     eyes_closed: Optional[bool] = None      # décision lissée de la frame
     closed_duration_s: float = 0.0          # durée de fermeture continue en cours
     perclos: Optional[float] = None         # 0..1 sur la fenêtre cfg timing.perclos_window_s
+    blink_count_per_min: int = 0
+    blink_mean_duration_s: Optional[float] = None
     yawning: bool = False
+    yawns_per_min: int = 0                  # bâillements confirmés sur les 60 dernières secondes
     # --- système
     mode: str = "ear"                       # mode utilisé pour la décision
     fps: float = 0.0

@@ -9,8 +9,9 @@ import yaml
 
 from src.alarm import Alarm
 from src.event_logger import EventLogger
+from src.live_test import TEST_STEPS, LiveTestSession
 from src.pipeline import Pipeline
-from src.ui import draw
+from src.ui import draw, draw_guided_overlay
 
 
 def _source_value(source):
@@ -33,6 +34,16 @@ def main(argv=None):
     parser.add_argument("--config", default="configs/config.yaml")
     parser.add_argument("--no-clahe", action="store_true", help="désactive CLAHE")
     parser.add_argument("--event-log", help="CSV optionnel pour journaliser les transitions")
+    parser.add_argument(
+        "--guided-test",
+        action="store_true",
+        help="lance un parcours webcam guidé sans enregistrer la vidéo",
+    )
+    parser.add_argument(
+        "--live-test-results",
+        default="reports/data/live_test_results.csv",
+        help="CSV de résultats du parcours guidé",
+    )
     args = parser.parse_args(argv)
 
     config_path = Path(args.config)
@@ -45,6 +56,8 @@ def main(argv=None):
         config.setdefault("preprocessing", {})["clahe"] = False
 
     source = _source_value(args.source)
+    if args.guided_test and not isinstance(source, int):
+        raise ValueError("le parcours guidé nécessite une webcam (ex. --source 0)")
     capture = cv2.VideoCapture(source)
     if not capture.isOpened():
         capture.release()
@@ -62,6 +75,7 @@ def main(argv=None):
         pipeline = Pipeline(config, mode=args.mode)
         alarm = Alarm(config)
         event_logger = EventLogger(args.event_log) if args.event_log else None
+        live_test = LiveTestSession(args.mode, args.live_test_results) if args.guided_test else None
         while True:
             ok, frame = capture.read()
             if not ok:
@@ -76,15 +90,25 @@ def main(argv=None):
             alarm.update(result.state, result.t_s)
             if event_logger is not None:
                 event_logger.record(result)
-            cv2.imshow("Surveillance du conducteur (q pour quitter)", draw(frame, result, config))
+            display_frame = draw(frame, result, config)
+            if live_test is not None:
+                if live_test.started and not live_test.finished:
+                    live_test.update(result)
+                display_frame = draw_guided_overlay(display_frame, _guided_test_lines(live_test, t_s))
+            cv2.imshow("Surveillance du conducteur (q pour quitter)", display_frame)
             key = cv2.waitKey(1) & 0xFF
             if key == ord("q"):
                 break
-            if key == ord("m"):
+            if live_test is not None and key == ord(" ") and not live_test.started:
+                live_test.start(t_s)
+                print(f"[test live] résultats : {live_test.results_path}")
+            elif live_test is not None and key == ord("n"):
+                live_test.skip(t_s)
+            elif live_test is None and key == ord("m"):
                 next_mode = "cnn" if pipeline.mode == "ear" else "ear"
                 pipeline.set_mode(next_mode)
                 print(f"mode actif : {next_mode}")
-            elif key == ord("c"):
+            elif live_test is None and key == ord("c"):
                 print("[main] calibration automatique à implémenter avant de l'utiliser.")
             frame_index += 1
     finally:
@@ -94,6 +118,38 @@ def main(argv=None):
             alarm.close()
         if pipeline is not None:
             pipeline.close()
+
+
+def _guided_test_lines(session, t_s):
+    if not session.started:
+        return [
+            "TEST LIVE GUIDE - aucune video n'est enregistree",
+            "6 exercices courts, environ une minute.",
+            f"Mode detecteur : {session.mode.upper()}",
+            "Espace : commencer | n : passer une etape | q : quitter",
+        ]
+    if session.finished:
+        return [
+            "TEST LIVE TERMINE",
+            f"Etapes reussies : {session.passed_count}/{len(session.results)}",
+            f"Resultats : {session.results_path}",
+            "Ces observations ne remplacent pas une evaluation annotee.",
+            "q : quitter",
+        ]
+
+    step = session.current_step
+    preparation = session.preparation_remaining_s(t_s)
+    action_line = (
+        f"Action dans {preparation:.0f} s"
+        if preparation > 0
+        else f"Action maintenant - fin dans {session.remaining_s(t_s):.0f} s"
+    )
+    return [
+        f"TEST {len(session.results) + 1}/{len(TEST_STEPS)} - {step.title}",
+        step.instruction,
+        action_line,
+        "n : passer | q : quitter",
+    ]
 
 
 if __name__ == "__main__":

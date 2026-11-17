@@ -22,6 +22,8 @@ def _machine(smoothing_frames=1):
                 "distraction_s": 2.0,
                 "face_lost_s": 2.0,
                 "perclos_window_s": 60,
+                "blink_min_s": 0.1,
+                "blink_max_s": 0.4,
             },
         }
     )
@@ -53,6 +55,36 @@ def test_clignement_bref_ne_declenche_pas_de_somnolence():
 
     assert all(result.state == NORMAL for result in results)
     assert results[-1].eyes_closed is False
+    assert results[-1].blink_count_per_min == 1
+    assert results[-1].blink_mean_duration_s == pytest.approx(0.3)
+
+
+def test_fermeture_prolongee_n_est_pas_comptee_comme_clignement():
+    machine = _machine()
+    results = [
+        machine.update(_result(i / 10, ear=0.1 if 10 <= i < 20 else 0.3))
+        for i in range(31)
+    ]
+
+    assert results[-1].blink_count_per_min == 0
+    assert results[-1].blink_mean_duration_s is None
+
+
+def test_compteur_clignements_expire_apres_60_secondes_et_reset():
+    machine = _machine()
+    results = [
+        machine.update(_result(i / 10, ear=0.1 if 10 <= i < 13 else 0.3))
+        for i in range(31)
+    ]
+    assert results[-1].blink_count_per_min == 1
+
+    expired = machine.update(_result(61.31))
+    assert expired.blink_count_per_min == 0
+    assert expired.blink_mean_duration_s is None
+
+    machine.reset()
+    reset_result = machine.update(_result(0.0))
+    assert reset_result.blink_count_per_min == 0
 
 
 def test_yeux_fermes_declenchent_apres_deux_secondes_et_se_reinitialisent():
@@ -135,6 +167,44 @@ def test_perclos_est_pondere_par_le_temps_observe():
         results.append(machine.update(_result(i / 10, ear=0.1 if closed else 0.3)))
 
     assert results[-1].perclos == pytest.approx(0.4)
+
+
+def test_perclos_exclut_les_intervalles_sans_visage():
+    machine = _machine()
+    machine.update(_result(0.0, ear=0.1))
+    machine.update(_result(0.1, ear=0.1))
+    machine.update(_result(0.2, face=False))
+    missing = machine.update(_result(0.3, face=False))
+
+    assert missing.perclos == pytest.approx(1.0)
+
+
+def test_compte_une_fois_chaque_baillement_confirme():
+    machine = _machine()
+    first_yawn = [
+        machine.update(_result(i / 10, mar=0.8))
+        for i in range(16)
+    ]
+    assert first_yawn[-1].yawning is True
+    assert first_yawn[-1].yawns_per_min == 1
+
+    machine.update(_result(1.6, mar=0.3))
+    second_yawn = [
+        machine.update(_result(i / 10, mar=0.8))
+        for i in range(20, 36)
+    ]
+    assert second_yawn[-1].yawning is True
+    assert second_yawn[-1].yawns_per_min == 2
+
+
+def test_compteur_baillements_expire_apres_la_fenetre_glissante():
+    machine = _machine()
+    for i in range(16):
+        result = machine.update(_result(i / 10, mar=0.8))
+    assert result.yawns_per_min == 1
+
+    expired = machine.update(_result(61.6, mar=0.3))
+    assert expired.yawns_per_min == 0
 
 
 def test_horodatages_non_monotones_sont_rejetes():

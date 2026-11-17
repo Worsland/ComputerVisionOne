@@ -50,6 +50,9 @@ Vidéo de 60 s, trois fermetures annotées `[10,13.5]`, `[30,33.5]`, `[50,53.5]`
 4. **Les fausses alertes par minute** sont rapportées sur toute la durée annotée. Pour une mesure représentative du fonctionnement normal, interpréter en priorité les scénarios sans événement.
 5. **Une vidéo sans annotation est ignorée avec un avertissement**, jamais considérée silencieusement comme une vidéo sans événement.
 6. **Le bâillement** suit la même logique, à partir de la colonne `yawning`.
+   Le compteur de l'interface indique les bâillements confirmés dans la fenêtre
+   glissante des 60 dernières secondes ; il repart à zéro à la réinitialisation
+   de la machine d'état (notamment lors du changement de mode).
 
 ## 6. Limites à citer
 
