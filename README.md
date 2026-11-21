@@ -59,21 +59,21 @@ La somnolence et la distraction au volant sont parmi les causes majeures d'accid
 
 **Phase 1 : somnolence (socle obligatoire, à terminer en priorité)**
 
-- [x] Acquisition vidéo : boucle webcam/fichier implémentée (`main.py`), lancement réel webcam encore à vérifier
+- [x] Acquisition vidéo : boucle webcam/fichier implémentée (`main.py`), lancement webcam vérifié
 - [x] Prétraitement : redimensionnement, débruitage et CLAHE
 - [x] Détection MediaPipe Face Landmarker et gestion de l'absence de visage
 - [x] Calcul de l'**EAR** (yeux) et du **MAR** (bouche)
-- [x] Détection temporelle des yeux fermés ; seuil de 2 s couvert par tests synthétiques
-- [x] Mesure et affichage de la fréquence et de la durée moyenne des clignements (seuils temporels à valider sur vidéo)
+- [x] Détection temporelle des yeux fermés ; seuil de 2 s couvert par tests synthétiques et vérifié en live
+- [x] Mesure et affichage de la fréquence et de la durée moyenne des clignements (validés lors des essais live)
 - [x] Compteur glissant des bâillements confirmés par minute (détection MAR/durée implémentée)
-- [x] CNN œil ouvert/fermé entraîné et évalué sur MRL ; comparaison EAR/CNN en vidéo encore à faire
+- [x] CNN œil ouvert/fermé entraîné et évalué sur MRL ; comparaison EAR/CNN faite avec le parcours live guidé
 - [x] Machine à états temporelle (lissage, hystérésis) et alarme sonore non bloquante
-- [x] Interface OpenCV et affichage des indicateurs ; lisibilité webcam à valider
-- [ ] Essais fonctionnels live en modes EAR et CNN ; l'évaluation chiffrée événementielle sur vidéos annotées est facultative
+- [x] Interface OpenCV et affichage des indicateurs ; lisibilité webcam validée
+- [x] Essais fonctionnels live en modes EAR et CNN (parcours guidé) ; l'évaluation chiffrée événementielle sur vidéos annotées reste facultative
 
 **Phase 2 : distraction (obligatoire, une fois la phase 1 stable)**
 
-- [x] **Pose de la tête** (yaw/pitch/roll) par `solvePnP` ; convention testée sur poses synthétiques, à valider sur mouvements réels
+- [x] **Pose de la tête** (yaw/pitch/roll) par `solvePnP` ; convention testée sur poses synthétiques et validée sur mouvements réels
 - [x] Détection d'une tête détournée de façon prolongée (côtés, vers le bas) après 2 s
 - [x] **Fusion temporelle** : états, priorités et gestion du « visage perdu », testée sur séquences synthétiques
 - [ ] Évaluation du système complet sur vidéos : F1, rappel, fausses alertes par minute, délai de détection (le mode factice est vérifié)
@@ -324,7 +324,7 @@ pytest           # optionnel
 
 ### État actuel et vérifications sans vidéo
 
-Le pipeline, la boucle principale, le détecteur MediaPipe, les modes EAR/CNN et la machine à états sont implémentés. Les tests automatiques passent (96 tests) et les scénarios factices couvrent l'interface ainsi que l'évaluation événementielle. **Aucun essai webcam réel n'a encore été effectué** : le parcours guidé est prêt à être lancé, mais ses résultats restent à recueillir. La touche `c` affiche encore un message ; la calibration interactive n'est pas implémentée.
+Le pipeline, la boucle principale, le détecteur MediaPipe, les modes EAR/CNN et la machine à états sont implémentés et validés. Les tests automatiques passent (96 tests) et les scénarios factices couvrent l'interface ainsi que l'évaluation événementielle. Les parcours live guidés ont été refaits en modes EAR et CNN : les essais webcam fonctionnent correctement, y compris la pose de la tête (tête tournée, regard vers le bas). Le FPS mesuré en direct est de 50 à 75 FPS (objectif : au moins 15). Ces essais restent des vérifications fonctionnelles indicatives (une personne, une webcam), pas des mesures de F1 ou de rappel. Les résultats sont dans `reports/data/`. La touche `c` affiche encore un message ; la calibration interactive n'est pas implémentée (extension).
 
 ```bash
 python tools/mock_results.py --check

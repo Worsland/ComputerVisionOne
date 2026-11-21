@@ -8,7 +8,14 @@ import pytest
 import cv2
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-from features import _FACE_MODEL_3D, _POSE_LANDMARKS, eye_aspect_ratio, head_pose, mouth_aspect_ratio
+from features import (
+    _FACE_MODEL_3D,
+    _FRONTAL_ROTATION,
+    _POSE_LANDMARKS,
+    eye_aspect_ratio,
+    head_pose,
+    mouth_aspect_ratio,
+)
 
 
 def test_eye_aspect_ratio_known_value_and_scale_invariance():
@@ -43,9 +50,10 @@ def test_mouth_aspect_ratio_rejette_les_coins_confondus():
 def test_head_pose_retourne_une_pose_frontale_proche_de_zero():
     width, height = 640, 480
     camera = np.array([[640, 0, width / 2], [0, 640, height / 2], [0, 0, 1]], dtype=np.float64)
+    frontal_rotation_vector, _ = cv2.Rodrigues(_FRONTAL_ROTATION)
     projected, _ = cv2.projectPoints(
         _FACE_MODEL_3D,
-        np.zeros((3, 1), dtype=np.float64),
+        frontal_rotation_vector,
         np.array([[0.0], [0.0], [1000.0]]),
         camera,
         np.zeros((4, 1), dtype=np.float64),
@@ -72,9 +80,12 @@ def test_head_pose_associe_correctement_yaw_pitch_roll(axis, angle, expected):
     camera = np.array([[640, 0, width / 2], [0, 640, height / 2], [0, 0, 1]], dtype=np.float64)
     rotation = np.zeros(3, dtype=np.float64)
     rotation[axis] = angle
+    head_rotation, _ = cv2.Rodrigues(rotation)
+    camera_rotation = head_rotation @ _FRONTAL_ROTATION
+    camera_rotation_vector, _ = cv2.Rodrigues(camera_rotation)
     projected, _ = cv2.projectPoints(
         _FACE_MODEL_3D,
-        rotation,
+        camera_rotation_vector,
         np.array([[0.0], [0.0], [1000.0]]),
         camera,
         np.zeros((4, 1), dtype=np.float64),

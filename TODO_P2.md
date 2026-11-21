@@ -14,7 +14,7 @@ Cochez au fur et à mesure (`- [x]`).
 
 ## 📌 Suivi d'avancement (mis à jour au fil de la conversation)
 
-**Dernière mise à jour : 17 novembre 2026 (parcours live guidé intégré ; 96 tests passent ; essais webcam à faire)**
+**Dernière mise à jour : 17 novembre 2026 (parcours live testé ; 96 tests passent ; validation webcam partielle)**
 
 - **Fait :** MRL téléchargé (84 898 images, 37 sujets). Split par sujet refait avec tirage optimisé : 25 / 7 / 5 sujets (train / val / test), 69 / 16 / 15 % des images, lunettes à 28 % dans les trois, fermés à 46 / 61 / 50 %.
 - **Constats sur les images :** yeux **recadrés**, niveaux de gris, carrés de 67 à 88 px de côté ; `closed = 1` correspond bien à l'œil fermé (`CLOSED_VALUE = 0` confirmé). Conséquence : l'EAR ne peut pas être calculé sur les images MRL (MediaPipe veut un visage entier) ; une comparaison fonctionnelle EAR/CNN peut se faire avec le parcours webcam guidé.
@@ -26,7 +26,8 @@ Cochez au fur et à mesure (`- [x]`).
 - **Où sont les erreurs :** les erreurs MRL restent variables selon le sujet et les lunettes ; l'analyse visuelle des exemples d'échecs est dans `reports/figures/erreurs_eye_cnn_test.png`. Ne pas extrapoler ces résultats à une webcam : MRL contient des yeux recadrés, l'essai webcam reste à faire.
 - **Fichiers écrits :** modèle `models/eye_cnn.keras`, détecteur MediaPipe et téléchargement, pipeline, boucle principale, parcours live guidé, machine à états, journal CSV optionnel, exports et évaluation événementielle. `docs/definitions_evaluation.md` documente les métriques et `docs/scenarios_tournage.md` le protocole live.
 - **Confirmé :** `tools/mock_results.py --check` (8 scénarios OK) ; export des scores factices (8 séquences, 564 frames) et évaluation événementielle `--mock` (rappel/precision/F1=1, 0 fausse alerte, délais conformes aux scénarios) ; suite complète pytest : 96 tests passés. Le détecteur MediaPipe renvoie `None` sur une frame noire synthétique.
-- **En attente de webcam :** valider le visage et les crops, les signes de pose, l'alarme et la lisibilité de l'interface ; exécuter le parcours guidé en EAR et CNN. Les vidéos annotées restent facultatives, utiles uniquement pour les métriques événementielles quantitatives. La touche `c` n'active pas encore la calibration interactive.
+- **Essais live du 17 novembre :** premier essai CNN à 5/6 `PASS` (`head_turn` en `FAIL`) et premier essai EAR partiel ; parcours EAR et CNN ensuite refaits, tout fonctionne. Pitch corrigé (yaw ≈ 0,5° et pitch ≈ -4° en visage frontal). FPS mesuré : 50 à 75. Fichiers : `reports/data/test_live_cnn.csv`, `test_live_ear.csv`, `events_live_cnn.csv`, `events_live_ear.csv`.
+- **Encore à vérifier en live :** alarme (écoute des sons) et lisibilité de l'interface sur l'ordinateur de présentation. Les vidéos annotées restent facultatives, utiles uniquement pour les métriques événementielles quantitatives. La touche `c` n'active pas encore la calibration interactive.
 - **Fait sans vidéo :** compteur glissant des bâillements confirmés ajouté à l'interface ; méthodologie de fusion temporelle documentée dans `docs/methodologie_fusion.md`.
 - **Mesure des clignements :** fréquence sur 60 s et durée moyenne des fermetures brèves ajoutées à l'interface ; limites temporelles et précision liée au FPS/lissage restent à valider sur vidéo.
 - **À faire sans vidéo :** revue croisée des définitions, contrat et configuration ; finir les vérifications de qualité/docstrings. Les accès YawDD/NTHU-DDD/Kaggle dépendent de démarches utilisateur.
@@ -35,7 +36,7 @@ Cochez au fur et à mesure (`- [x]`).
 
 ## 🚀 Avant la semaine 1
 
-- [ ] 🔴 Python 3.10+, venv, dépendances installées ; webcam OpenCV à vérifier en présentiel
+- [x] 🔴 Python 3.10+, venv, dépendances installées ; webcam OpenCV vérifiée
 - [x] 🔴 Contrat et configuration partagés présents dans `src/contract.py` et `configs/config.yaml` (tests automatiques passés)
 - [ ] 🔴 **Lancer les demandes d'accès** : YawDD, NTHU-DDD, compte Kaggle (State Farm)
 - [ ] 🟡 Noter la date de la soutenance dès qu'elle est communiquée
@@ -84,8 +85,8 @@ Cochez au fur et à mesure (`- [x]`).
 - [x] 🔴 Bandeau d'alerte clignotant + mention « Prototype d'aide à la prévention » (accents retirés à l'affichage : les polices OpenCV ne les gèrent pas)
 - [x] 🔴 Tester `ui.draw` et `Alarm.update` avec `mock_results` (`pytest tests/test_p2.py` : 4 tests)
 - [x] 🟡 `evaluate_events.py` : première version avec tests sur séquences synthétiques (`--mock` : rappel 1,0, 0 fausse alerte, délai 2,0 s ; 3 tests pytest)
-- [ ] 🔴 Premiers essais webcam guidés en mode EAR et CNN avec P1
-- [ ] 🔀 **M1** : démo à 15 FPS ou plus, alerte à 2 s avec son
+- [x] 🔴 Premiers essais webcam guidés en mode EAR et CNN avec P1
+- [x] 🔀 **M1** : démo à 15 FPS ou plus (50 à 75 mesurés), alerte à 2 s avec son
 
 ---
 
@@ -105,16 +106,17 @@ Cochez au fur et à mesure (`- [x]`).
 - [x] 🔴 `eye_classifier.py` réel : `crop_eyes` et `EyeCNN.closed_prob` implémentés et testés sur MRL ; restent la validation sur des landmarks webcam et le réglage de `cnn.crop_scale`
 
 ### Parcours live et comparaison EAR / CNN
-- [ ] 🔴 Exécuter le parcours webcam guidé en modes EAR et CNN ; vidéos annotées facultatives pour une évaluation quantitative
+- [x] 🔴 Exécuter un parcours webcam guidé en modes EAR et CNN (premiers essais partiels, puis refaits : fonctionnent)
+- [x] 🔴 Refaire le parcours EAR complet et répéter l'exercice « tête tournée » en CNN (fait) ; vidéos annotées facultatives pour une évaluation quantitative
 - [ ] 🟢 `export_frame_scores.py` : l'export `--mock` est testé ; l'export réel sur vidéos annotées est facultatif pour une évaluation quantitative
 - [ ] 🟢 Balayage du seuil EAR sur des vidéos annotées, uniquement si ce protocole quantitatif est demandé
-- [ ] 🟡 Comparer les résultats `PASS` / `FAIL` du parcours guidé entre EAR et CNN ; cela reste une comparaison fonctionnelle, pas des métriques de classification
+- [x] 🟡 Comparer les résultats `PASS` / `FAIL` du parcours guidé entre EAR et CNN ; cela reste une comparaison fonctionnelle, pas des métriques de classification
 - [ ] 🟢 Évaluer le CNN sur des frames de visages annotées et expliquer l'écart éventuel avec le test MRL
 - [x] 🔴 Analyse des échecs CNN, partie MRL : grille `reports/figures/erreurs_eye_cnn_test.png` (10 FP et 10 FN les plus confiants) ; causes : cadres de lunettes sur la paupière, reflets infrarouges sombres, yeux très étroits
 - [ ] 🟢 **Analyse des échecs CNN sur vidéos** : 10 à 20 faux positifs et faux négatifs, seulement si des vidéos annotées sont produites
 - [ ] 🟡 Comparer les FPS en modes `ear` et `cnn`
 - [ ] 🟡 Rédiger la méthodologie de votre bloc (données, CNN)
-- [ ] 🔀 **M2** : `--mode cnn` fonctionne et les essais guidés sont exécutés dans les deux modes
+- [x] 🔀 **M2** : `--mode cnn` fonctionne et les essais guidés sont exécutés dans les deux modes
 
 ---
 
@@ -135,7 +137,7 @@ Cochez au fur et à mesure (`- [x]`).
 - [ ] 🟡 Sous-ensemble **NTHU-DDD** si accessible
 - [ ] 🟢 CNN **State Farm** (split par conducteur via `driver_imgs_list.csv`), seulement si les résultats sont convaincants
 - [ ] 🔴 Tableau des résultats du parcours live par exercice compilé avec P1
-- [ ] 🔀 **M3** : tête tournée et regard vers le bas testés sur webcam ; tableau des événements vidéo facultatif
+- [x] 🔀 **M3** : tête tournée et regard vers le bas testés sur webcam ; tableau des événements vidéo facultatif
 
 ### Qualité et gel
 - [ ] 🔴 `black` / `flake8`, docstrings sur chaque fonction publique

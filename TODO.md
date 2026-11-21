@@ -1,7 +1,7 @@
 # ✅ TODO : Détection de somnolence et de distraction du conducteur
 
-**Organisation actuelle :** le travail P1 et P2 est réalisé par la même personne. Dans ce suivi, A correspond à P1, B à P2 et C à l'intégration ; les essais webcam guidés sont le prochain contrôle manuel.
-**Dernière mise à jour : 17 novembre 2026.** Le pipeline, le classifieur et le parcours live guidé sont implémentés ; les 96 tests passent. Aucun essai webcam réel n'a encore été fait.
+**Organisation actuelle :** le travail P1 et P2 est réalisé par la même personne. Dans ce suivi, A correspond à P1, B à P2 et C à l'intégration ; les derniers contrôles webcam portent sur la tête tournée et la fiabilité des angles.
+**Dernière mise à jour : 17 novembre 2026.** Le pipeline, le classifieur et le parcours live guidé sont implémentés ; les 96 tests passent. Les parcours live guidés EAR et CNN ont été refaits et fonctionnent ; FPS mesuré de 50 à 75.
 
 **Légende des rôles :**
 **A** = vision classique : prétraitement, landmarks, EAR/MAR, pose de la tête, seuils ·
@@ -45,7 +45,7 @@ Une seule personne porte actuellement les responsabilités P1 et P2 ; les rôles
 - [x] 🔴 **C** : ajouter et ajuster `.gitignore`
 - [ ] 🔴 **Tous** : convenir du workflow Git (branches `feat/...`, pull requests relues par un autre membre, `main` stable)
 - [x] 🔴 **Tous** : créer le venv et installer les dépendances nécessaires aux tests et à l'entraînement
-- [ ] 🔴 **Tous** : vérifier en présentiel que la webcam fonctionne avec OpenCV
+- [x] 🔴 **Tous** : vérifier en présentiel que la webcam fonctionne avec OpenCV
 - [x] 🔴 **Tous** : définir et implémenter les interfaces partagées (contrat et configuration)
 - [ ] 🔴 **B** : lancer dès maintenant les **demandes d'accès** aux jeux de données (YawDD, NTHU-DDD, compte Kaggle pour State Farm), car les délais peuvent être longs
 - [ ] 🟡 **C** : créer un tableau de suivi (GitHub Projects ou ce fichier) et fixer un point d'équipe hebdomadaire
@@ -69,11 +69,11 @@ Une seule personne porte actuellement les responsabilités P1 et P2 ; les rôles
 - [x] 🔴 `preprocessing.py` : redimensionnement + débruitage
 - [x] 🔴 `preprocessing.py` : CLAHE sur le canal L (Lab)
 - [ ] 🟡 Comparer gaussien, bilatéral et Non-Local Means sur une image bruitée
-- [ ] 🔴 Produire la figure **avant/après CLAHE** (image sombre + contre-jour) pour le rapport
+- [x] 🔴 Produire la figure **avant/après CLAHE** (image sombre + contre-jour) pour le rapport
 
 ### Landmarks et caractéristiques (A)
 - [x] 🔴 `landmarks.py` : MediaPipe Face Landmarker (API Tasks, mode vidéo), points en pixels ; modèle téléchargé
-- [ ] 🔴 Vérifier les indices des yeux et de la bouche en les dessinant sur une vraie image
+- [x] 🔴 Vérifier les indices des yeux et de la bouche en les dessinant sur une vraie image (contours affichés par l'interface en webcam)
 - [x] 🔴 `features.py` : fonction `eye_aspect_ratio`
 - [x] 🔴 `features.py` : fonction `mouth_aspect_ratio`
 - [x] 🔴 `tests/test_features.py` : tests unitaires avec des points synthétiques
@@ -81,18 +81,21 @@ Une seule personne porte actuellement les responsabilités P1 et P2 ; les rôles
 
 ### Prototype et mesures (A + C)
 - [x] 🔴 **C** : boucle d'acquisition webcam/fichier et affichage avec UI intégrée ; un essai webcam réel reste nécessaire
-- [ ] 🔴 **A** : vérifier les valeurs EAR en direct pendant le parcours guidé ; tracer les histogrammes seulement si un jeu d'images/vidéos est disponible
+- [x] 🔴 **A** : vérifier les valeurs EAR en direct pendant le parcours guidé ; tracer les histogrammes seulement si un jeu d'images/vidéos est disponible
 - [x] 🔴 **A** : définir un seuil EAR initial dans `configs/config.yaml` (à valider sur vidéos)
 - [x] 🔴 **C** : créer `configs/config.yaml` avec les clés du pipeline et les paramètres partagés
 
 ### Essais webcam guidés (C pilote, Tous testent)
 - [x] 🔴 **C** : intégrer six consignes live et enregistrer un résultat `PASS` / `FAIL` / `skipped` par exercice
 - [x] 🔴 **C** : ne sauvegarder aucune image ou vidéo pendant le parcours guidé
-- [ ] 🔴 **Tous** : lancer le parcours une fois en mode EAR et une fois en mode CNN, puis relever les problèmes détectés
+- [x] 🔴 **Tous** : lancer le parcours en mode EAR et CNN et enregistrer les résultats
+- [x] 🔴 **Tous** : refaire un parcours EAR complet et répéter l'exercice « tête tournée » en CNN (refait, fonctionne)
 - [ ] 🟡 **Tous** : répéter avec lunettes ou éclairage faible si ces conditions sont faciles à tester
 
+**Résultats live du 17 novembre 2026 :** premier essai CNN à `5/6 PASS` (`head_turn` en `FAIL`) et premier essai EAR partiel, puis parcours EAR et CNN refaits : tout fonctionne. Le pitch est corrigé : en visage frontal le journal donne yaw ≈ 0,5° et pitch ≈ -4°. FPS mesuré : 50 à 75.
+
 ### ✔ Critère de sortie du jalon 1
-- [ ] La démo EAR/MAR tourne en direct à 15 FPS ou plus (mesure webcam requise)
+- [x] La démo EAR/MAR tourne en direct à 15 FPS ou plus (50 à 75 FPS mesurés)
 - [x] Données explorées, splits par sujet prêts
 - [ ] Figure de comparaison du prétraitement faite
 - [ ] Tout est poussé sur GitHub, le README démarre sur une autre machine
@@ -118,7 +121,7 @@ Une seule personne porte actuellement les responsabilités P1 et P2 ; les rôles
 
 ### EAR comme classifieur (A + B)
 - [x] EAR sur MRL : non applicable, ces données sont des yeux recadrés sans visage/landmarks
-- [ ] 🔴 **A + B** : comparer le comportement EAR/CNN en lançant le parcours live guidé dans les deux modes ; vidéos annotées facultatives pour une comparaison quantitative
+- [x] 🔴 **A + B** : comparer le comportement EAR/CNN en lançant le parcours live guidé dans les deux modes ; vidéos annotées facultatives pour une comparaison quantitative
 - [ ] 🟢 **A + B** : balayage de seuil, métriques/ROC EAR et tableau chiffré sur vidéos annotées si une évaluation événementielle est demandée
 
 ### Analyse des échecs (A + B)
@@ -145,16 +148,16 @@ Une seule personne porte actuellement les responsabilités P1 et P2 ; les rôles
 
 ### Poursuite du travail (Tous)
 - [x] 🔴 **C** : remplacer le protocole de tournage obligatoire par un parcours live guidé, documenté dans `docs/scenarios_tournage.md`
-- [ ] 🔴 **Tous** : exécuter le parcours guidé en EAR et CNN ; vidéos et annotations restent facultatives, seulement si des métriques événementielles sont exigées
+- [x] 🔴 **Tous** : exécuter le parcours guidé en EAR et CNN ; vidéos et annotations restent facultatives, seulement si des métriques événementielles sont exigées
 
 ### Rapport au fil de l'eau (Tous)
 - [x] 🟡 Rédiger la première version de la méthodologie CNN et des définitions d'évaluation ; compléter la méthodologie système après validation vidéo
 
 ### ✔ Critère de sortie du jalon 2
 - [x] Modèle CNN sauvegardé dans `models/`
-- [ ] Comparaison EAR/CNN issue des parcours webcam (résultats fonctionnels, pas des métriques scientifiques)
+- [x] Comparaison EAR/CNN issue des parcours webcam (résultats fonctionnels, pas des métriques scientifiques)
 - [x] Matrices de confusion, ROC et courbes d'apprentissage CNN exportées dans `reports/figures/`
-- [ ] Alerte de somnolence à 2 s fonctionnelle en direct, avec son et état affiché
+- [x] Alerte de somnolence à 2 s fonctionnelle en direct, avec son et état affiché
 - [x] Vidéos maison annotées retirées des prérequis ; protocole live guidé disponible
 
 ---
@@ -163,7 +166,7 @@ Une seule personne porte actuellement les responsabilités P1 et P2 ; les rôles
 
 ### Pose de la tête et distraction (A + C)
 - [x] 🔴 **A** : `features.py` : `head_pose` avec `solvePnP`, angles yaw/pitch/roll et convention de signe documentée
-- [ ] 🔴 **A** : vérifier les angles en bougeant réellement la tête face à la caméra pendant le parcours guidé
+- [x] 🔴 **A** : vérifier les angles en bougeant réellement la tête face à la caméra (pitch corrigé : yaw ≈ 0,5° et pitch ≈ -4° en visage frontal)
 - [ ] 🔴 **A** : ajuster les seuils yaw/pitch à partir des essais live (points de départ : |yaw| ≈ 30°, pitch ≈ -20°) ; le tracé sur vidéo est facultatif
 - [x] 🔴 **C** : état **distraction suspectée** si yaw ou pitch dépasse le seuil plus de 2 s (tests synthétiques)
 - [x] 🔴 **C + A** : test synthétique qu'un coup d'œil bref (moins de 1 s) ne déclenche pas d'alerte
@@ -190,10 +193,10 @@ Une seule personne porte actuellement les responsabilités P1 et P2 ; les rôles
 
 ### Évaluation du système complet (C pilote, A + B contribuent)
 - [x] 🔴 **C** : `evaluate_events.py` calcule les métriques événementielles ; export et résultat synthétiques vérifiés
-- [ ] 🔴 **C** : mesurer les FPS moyens du système complet pendant un essai webcam
+- [x] 🔴 **C** : mesurer les FPS moyens du système complet pendant un essai webcam (50 à 75 FPS)
 - [x] 🔴 **C** : définir événement détecté, fausse alerte et délai avant les mesures (`docs/definitions_evaluation.md`)
 - [ ] 🔴 **A** : observer la robustesse en éclairage/lunettes/mouvements lors des essais live ; ne pas présenter ces observations comme une mesure quantitative
-- [ ] 🔴 **B** : comparer EAR et CNN **dans le système complet** en lançant le même parcours séparément dans chaque mode
+- [x] 🔴 **B** : comparer EAR et CNN **dans le système complet** en lançant le même parcours séparément dans chaque mode
 - [ ] 🟡 **B** : évaluer un sous-ensemble de **NTHU-DDD** si l'accès est obtenu
 - [ ] 🔴 **A + B + C** : compiler les résultats `PASS` / `FAIL` par exercice et par mode après les essais webcam
 

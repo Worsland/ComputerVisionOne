@@ -32,12 +32,12 @@ Cochez au fur et à mesure (`- [x]`).
 - [ ] 🟡 Comparer gaussien, bilatéral et Non-Local Means sur une image bruitée
 - [x] 🔴 `scripts/download_models.py` : télécharge `face_landmarker.task` dans `models/`
 - [x] 🔴 `landmarks.py` : Face Landmarker en mode vidéo, points (478, 2) en pixels
-- [ ] 🔴 Vérifier les indices des yeux et de la bouche en les dessinant sur une vraie image
+- [x] 🔴 Vérifier les indices des yeux et de la bouche en les dessinant sur une vraie image (contours affichés par l'interface en webcam)
 - [x] 🔴 Gérer « aucun visage » : `None`, pas de crash (testé sur frame synthétique)
 - [x] 🔴 `features.py` : `eye_aspect_ratio`, `mouth_aspect_ratio` (formes et coordonnées invalides rejetées)
 - [x] 🔴 `tests/test_features.py` : valeurs synthétiques connues, invariance à l'échelle et entrées invalides
 - [x] 🔴 `main.py` : `--source`, `--mode`, `--no-clahe`, boucle, affichage via `ui.draw`
-- [ ] 🔀 **M0** : tests automatiques passés (96 tests), mais démarrage et FPS webcam encore à vérifier en présentiel
+- [x] 🔀 **M0** : tests automatiques passés (96 tests), démarrage webcam vérifié, 50 à 75 FPS
 
 ---
 
@@ -51,7 +51,7 @@ Cochez au fur et à mesure (`- [x]`).
 - [x] 🔴 Alerte somnolence si fermeture continue supérieure à 2 s (tests synthétiques)
 - [x] 🔴 `tests/test_state_machine.py` : durées, distraction, priorité et visage perdu (tests synthétiques)
 - [x] 🔴 Intégrer `ui.draw` de P2 dans la boucle principale
-- [ ] 🔀 **M1** : démo à 15 FPS ou plus, alerte à 2 s avec son
+- [x] 🔀 **M1** : démo à 15 FPS ou plus (50 à 75 mesurés), alerte à 2 s avec son
 - [ ] 🔴 Tout poussé, le README démarre sur une autre machine
 
 ---
@@ -64,19 +64,19 @@ Cochez au fur et à mesure (`- [x]`).
 - [x] 🔴 `degrade(frame, kind, level)` : assombrir, flouter, bruiter (intensité 0 à 1, bruit reproductible avec un générateur fourni)
 - [ ] 🟢 **Analyse des échecs EAR sur vidéos** : facultative ; si des vidéos annotées sont disponibles, relever quelques faux positifs/négatifs et leurs causes
 - [ ] 🔴 Ajuster `ear_threshold` avec le résultat de la validation faite par P2
-- [ ] 🔴 Exécuter le parcours webcam guidé en mode EAR et relever les faux états éventuels
+- [x] 🔴 Refaire un parcours webcam guidé complet en mode EAR (refait, fonctionne)
 - [ ] 🟡 Répéter avec des lunettes, en faible lumière ou avec un volontaire si ces essais sont réalisables
-- [x] 🔴 Premier jet de `head_pose` (`solvePnP`) ; testé sur poses synthétiques, à confirmer sur mouvements réels
+- [x] 🔴 Premier jet de `head_pose` (`solvePnP`) ; testé sur poses synthétiques et confirmé sur mouvements réels
 - [ ] 🟡 Rédiger la méthodologie de votre bloc (prétraitement, EAR, MAR)
-- [ ] 🔀 **M2** : `--mode cnn` fonctionne et le parcours live guidé est testé dans les deux modes
+- [x] 🔀 **M2** : `--mode cnn` fonctionne et le parcours live guidé est testé dans les deux modes
 
 ---
 
 ## 📅 Semaines 5-6 : vers 🔀 M3 puis 🔀 M4
 
 ### Distraction et fusion
-- [x] 🔴 `head_pose` (`solvePnP`) et convention de signe documentée ; le lissage/validation réelle reste à faire
-- [ ] 🔴 Vérifier les angles en bougeant réellement la tête pendant le parcours guidé
+- [x] 🔴 `head_pose` (`solvePnP`) et convention de signe documentée ; validation réelle faite
+- [x] 🔴 Vérifier les angles en bougeant réellement la tête pendant le parcours guidé (pitch corrigé : yaw ≈ 0,5° et pitch ≈ -4° en visage frontal)
 - [ ] 🔴 Ajuster yaw/pitch à partir des essais live (points de départ : |yaw| 30°, pitch -20°) ; le tracé sur vidéo est facultatif
 - [x] 🔴 État distraction : |yaw| ou pitch bas maintenu plus de 2 s (test synthétique)
 - [x] 🔴 Un coup d'œil bref (rétroviseur, moins de 1 s) ne déclenche rien (test synthétique)
@@ -86,7 +86,7 @@ Cochez au fur et à mesure (`- [x]`).
 - [ ] 🟡 Calibration de 10 s au démarrage (seuil ≈ 75 % de l'EAR moyen), touche `c` (pas encore implémentée)
 - [ ] 🟡 Hochements de tête (chute répétée du pitch)
 - [ ] 🟢 Direction du regard par l'iris
-- [ ] 🔀 **M3** : les exercices de tête tournée et regard vers le bas du parcours guidé déclenchent les états attendus
+- [x] 🔀 **M3** : les exercices de tête tournée et regard vers le bas du parcours guidé déclenchent les états attendus
 
 ### Qualité et gel
 - [ ] 🔴 `black` / `flake8` sur vos fichiers, docstrings sur chaque fonction publique

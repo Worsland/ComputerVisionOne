@@ -40,6 +40,7 @@ def mouth_aspect_ratio(top: ArrayLike, bottom: ArrayLike, left: ArrayLike, right
 
 
 _POSE_LANDMARKS = np.array([1, 152, 33, 263, 61, 291])
+_FRONTAL_ROTATION = np.diag([1.0, -1.0, -1.0])
 _FACE_MODEL_3D = np.array(
     [
         (0.0, 0.0, 0.0),
@@ -99,6 +100,9 @@ def head_pose(
         return None
 
     rotation_matrix, _ = cv2.Rodrigues(rotation_vector)
+    # The canonical face model uses an up-facing y-axis; OpenCV camera pixels
+    # use a down-facing y-axis. Remove the resulting 180-degree frontal offset.
+    rotation_matrix = rotation_matrix @ _FRONTAL_ROTATION.T
     angles, _, _, _, _, _ = cv2.RQDecomp3x3(rotation_matrix)
     result = (float(angles[1]), float(angles[0]), float(angles[2]))
     return result if np.isfinite(result).all() else None

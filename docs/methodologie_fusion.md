@@ -33,9 +33,10 @@ Cette règle de validité n'est actuellement appliquée qu'en mode `ear`.
 La distraction est considérée présente si \(|yaw|>30°\) ou si \(pitch<-20°\).
 La condition doit rester vraie pendant au moins 2 s consécutives ; son
 chronomètre repart à zéro dès qu'elle cesse. Un regard bref ne suffit donc pas
-à déclencher l'état de distraction. Les valeurs angulaires sont des points de
-départ : leur sensibilité réelle reste à vérifier en bougeant la tête devant
-la caméra.
+à déclencher l'état de distraction. Le repère canonique du modèle 3D présente
+un décalage frontal de 180° par rapport à l'axe vertical des pixels OpenCV ;
+`head_pose` retire cette rotation de référence avant de calculer yaw, pitch et
+roll. Les valeurs restent à vérifier en bougeant la tête devant la caméra.
 
 La règle de sélection donne la priorité à la somnolence : si la fermeture
 prolongée et la distraction sont simultanément détectées, l'état retourné est
@@ -96,8 +97,13 @@ précision dépend donc du FPS et du paramètre de lissage.
 | Fenêtres PERCLOS / bâillements | 60 s / 60 s | Fenêtres temporelles glissantes |
 | Perte du visage | 2 s | Délai avant `VISAGE_PERDU` |
 
-Les tests synthétiques vérifient les durées, l'hystérésis, la priorité des états,
+Les tests synthétiques vérifient également qu'une pose frontale est proche de
+(0°, 0°, 0°) après correction du repère, et que les rotations autour des axes
+restent correctement associées à yaw, pitch et roll. Les tests vérifient les
+durées, l'hystérésis, la priorité des états,
 la perte de visage, le PERCLOS et le comptage des bâillements. Ils vérifient la
 logique logicielle, pas la justesse des seuils ni les performances sur webcam.
 La validation des angles, des seuils EAR/MAR, du PERCLOS et des alarmes en
-conditions réelles reste à faire sur les vidéos annotées.
+conditions réelles reste à faire par essai webcam guidé. Les vidéos annotées
+sont facultatives et ne sont nécessaires que pour des métriques événementielles
+quantitatives.
