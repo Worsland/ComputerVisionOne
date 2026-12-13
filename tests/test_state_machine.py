@@ -13,10 +13,18 @@ from state_machine import StateMachine
 def _machine(smoothing_frames=1):
     return StateMachine(
         {
-            "ear": {"threshold": 0.21, "hysteresis": 0.02, "smoothing_frames": smoothing_frames},
+            "ear": {
+                "threshold": 0.21,
+                "hysteresis": 0.02,
+                "smoothing_frames": smoothing_frames,
+            },
             "cnn": {"threshold": 0.5},
             "mar": {"threshold": 0.6, "yawn_min_s": 1.5},
-            "head_pose": {"yaw_max_deg": 30, "pitch_min_deg": -20, "ear_valid_yaw_deg": 35},
+            "head_pose": {
+                "yaw_max_deg": 30,
+                "pitch_min_deg": -20,
+                "ear_valid_yaw_deg": 35,
+            },
             "timing": {
                 "drowsy_closed_s": 2.0,
                 "distraction_s": 2.0,
@@ -29,7 +37,9 @@ def _machine(smoothing_frames=1):
     )
 
 
-def _result(t_s, *, ear=0.3, mar=0.3, yaw=0.0, pitch=0.0, face=True, mode="ear", cnn_prob=None):
+def _result(
+    t_s, *, ear=0.3, mar=0.3, yaw=0.0, pitch=0.0, face=True, mode="ear", cnn_prob=None
+):
     return FrameResult(
         t_s=t_s,
         face_found=face,
@@ -111,21 +121,27 @@ def test_hysteresis_evite_les_oscillations_dans_la_zone_grise():
 def test_lissage_utilise_la_majorite_des_cinq_frames():
     machine = _machine(smoothing_frames=5)
 
-    outputs = [machine.update(_result(i / 10, ear=ear)).eyes_closed for i, ear in enumerate(
-        [0.1, 0.3, 0.1, 0.1, 0.1]
-    )]
+    outputs = [
+        machine.update(_result(i / 10, ear=ear)).eyes_closed
+        for i, ear in enumerate([0.1, 0.3, 0.1, 0.1, 0.1])
+    ]
 
     assert outputs == [True, False, True, True, True]
 
 
 def test_coup_d_oeil_bref_ne_declenche_pas_mais_tete_detournee_prolongee_oui():
     machine = _machine()
-    brief = [machine.update(_result(i / 10, yaw=40 if 10 <= i < 18 else 0)) for i in range(31)]
+    brief = [
+        machine.update(_result(i / 10, yaw=40 if 10 <= i < 18 else 0))
+        for i in range(31)
+    ]
 
     assert all(result.state == NORMAL for result in brief)
 
     machine.reset()
-    prolonged = [machine.update(_result(i / 10, yaw=40 if i >= 10 else 0)) for i in range(41)]
+    prolonged = [
+        machine.update(_result(i / 10, yaw=40 if i >= 10 else 0)) for i in range(41)
+    ]
     assert prolonged[29].state == NORMAL
     assert prolonged[30].state == DISTRACTION
 
@@ -141,10 +157,7 @@ def test_visage_perdu_declenche_apres_le_delai_et_reset_au_retour():
 
 def test_somnolence_est_prioritaire_sur_la_distraction():
     machine = _machine()
-    results = [
-        machine.update(_result(i / 10, ear=0.1, yaw=32))
-        for i in range(31)
-    ]
+    results = [machine.update(_result(i / 10, ear=0.1, yaw=32)) for i in range(31)]
 
     assert results[-1].state == SOMNOLENCE
 
@@ -152,8 +165,7 @@ def test_somnolence_est_prioritaire_sur_la_distraction():
 def test_mode_cnn_decide_a_partir_de_la_probabilite_fermee():
     machine = _machine()
     results = [
-        machine.update(_result(i / 10, mode="cnn", cnn_prob=0.9))
-        for i in range(31)
+        machine.update(_result(i / 10, mode="cnn", cnn_prob=0.9)) for i in range(31)
     ]
 
     assert results[-1].state == SOMNOLENCE
@@ -181,18 +193,12 @@ def test_perclos_exclut_les_intervalles_sans_visage():
 
 def test_compte_une_fois_chaque_baillement_confirme():
     machine = _machine()
-    first_yawn = [
-        machine.update(_result(i / 10, mar=0.8))
-        for i in range(16)
-    ]
+    first_yawn = [machine.update(_result(i / 10, mar=0.8)) for i in range(16)]
     assert first_yawn[-1].yawning is True
     assert first_yawn[-1].yawns_per_min == 1
 
     machine.update(_result(1.6, mar=0.3))
-    second_yawn = [
-        machine.update(_result(i / 10, mar=0.8))
-        for i in range(20, 36)
-    ]
+    second_yawn = [machine.update(_result(i / 10, mar=0.8)) for i in range(20, 36)]
     assert second_yawn[-1].yawning is True
     assert second_yawn[-1].yawns_per_min == 2
 

@@ -1,0 +1,9 @@
+video,frames,secondes_calcul,fps_traitement
+mock_normal,90,0.0,nan
+mock_clignement,64,0.0,nan
+mock_yeux_fermes_3s,75,0.0,nan
+mock_baillement,68,0.0,nan
+mock_tete_cote_3s,75,0.0,nan
+mock_regard_bref_0.8s,42,0.0,nan
+mock_regard_bas_3s,75,0.0,nan
+mock_visage_perdu_3s,75,0.0,nan

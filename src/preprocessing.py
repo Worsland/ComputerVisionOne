@@ -8,8 +8,15 @@ from numpy.typing import NDArray
 def _validate_frame(frame_bgr: NDArray[np.uint8]) -> None:
     if not isinstance(frame_bgr, np.ndarray):
         raise TypeError("frame_bgr doit être un tableau NumPy")
-    if frame_bgr.ndim != 3 or frame_bgr.shape[2] != 3 or not frame_bgr.shape[0] or not frame_bgr.shape[1]:
-        raise ValueError("frame_bgr doit avoir la forme (hauteur, largeur, 3) et ne pas être vide")
+    if (
+        frame_bgr.ndim != 3
+        or frame_bgr.shape[2] != 3
+        or not frame_bgr.shape[0]
+        or not frame_bgr.shape[1]
+    ):
+        raise ValueError(
+            "frame_bgr doit avoir la forme (hauteur, largeur, 3) et ne pas être vide"
+        )
     if frame_bgr.dtype != np.uint8:
         raise TypeError("frame_bgr doit être de type uint8")
 
@@ -34,7 +41,11 @@ def preprocess(
         raise ValueError("denoise doit être 'gaussian', 'bilateral' ou 'none'")
     if not np.isfinite(clahe_clip) or clahe_clip <= 0:
         raise ValueError("clahe_clip doit être strictement positif")
-    if not isinstance(clahe_grid, int) or isinstance(clahe_grid, bool) or clahe_grid <= 0:
+    if (
+        not isinstance(clahe_grid, int)
+        or isinstance(clahe_grid, bool)
+        or clahe_grid <= 0
+    ):
         raise ValueError("clahe_grid doit être un entier strictement positif")
 
     height, source_width = frame_bgr.shape[:2]
@@ -55,7 +66,9 @@ def preprocess(
             tileGridSize=(clahe_grid, clahe_grid),
         )
         lightness = clahe.apply(lightness)
-        frame = cv2.cvtColor(cv2.merge((lightness, a_channel, b_channel)), cv2.COLOR_LAB2BGR)
+        frame = cv2.cvtColor(
+            cv2.merge((lightness, a_channel, b_channel)), cv2.COLOR_LAB2BGR
+        )
 
     return frame
 
@@ -75,7 +88,9 @@ def degrade(
     _validate_frame(frame_bgr)
     if kind not in {"dark", "blur", "noise"}:
         raise ValueError("kind doit être 'dark', 'blur' ou 'noise'")
-    if isinstance(level, bool) or not isinstance(level, (int, float, np.integer, np.floating)):
+    if isinstance(level, bool) or not isinstance(
+        level, (int, float, np.integer, np.floating)
+    ):
         raise ValueError("level doit être un nombre compris entre 0 et 1")
     severity = float(level)
     if not np.isfinite(severity) or not 0 <= severity <= 1:
@@ -86,7 +101,9 @@ def degrade(
         return frame_bgr.copy()
 
     if kind == "dark":
-        return np.clip(frame_bgr.astype(np.float32) * (1.0 - severity), 0, 255).astype(np.uint8)
+        return np.clip(frame_bgr.astype(np.float32) * (1.0 - severity), 0, 255).astype(
+            np.uint8
+        )
     if kind == "blur":
         kernel_size = 1 + 2 * int(np.ceil(severity * 15))
         return cv2.GaussianBlur(frame_bgr, (kernel_size, kernel_size), 0)

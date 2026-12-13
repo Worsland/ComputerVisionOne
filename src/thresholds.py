@@ -15,7 +15,9 @@ def select_threshold_for_recall(y_true, probabilities, target_recall=0.97):
     raw_scores = np.asarray(probabilities).reshape(-1)
     scores = np.asarray(raw_scores, dtype=np.float64)
     if truth.size == 0 or truth.size != scores.size:
-        raise ValueError("y_true et probabilities doivent être non vides et de même taille")
+        raise ValueError(
+            "y_true et probabilities doivent être non vides et de même taille"
+        )
     if not np.isfinite(scores).all():
         raise ValueError("probabilities doit contenir uniquement des valeurs finies")
     if not np.isin(truth, [0, 1]).all() or not np.any(truth == 1):
@@ -29,6 +31,10 @@ def select_threshold_for_recall(y_true, probabilities, target_recall=0.97):
     candidates = np.flatnonzero(recall[:-1] >= target_recall)
     if candidates.size == 0:
         raise ValueError("aucun seuil ne permet d'atteindre le rappel demandé")
-    decision_dtype = raw_scores.dtype if np.issubdtype(raw_scores.dtype, np.floating) else np.dtype(np.float64)
+    decision_dtype = (
+        raw_scores.dtype
+        if np.issubdtype(raw_scores.dtype, np.floating)
+        else np.dtype(np.float64)
+    )
     threshold = np.asarray(thresholds[candidates].max(), dtype=decision_dtype)
     return float(np.nextafter(threshold, np.asarray(-np.inf, dtype=decision_dtype)))

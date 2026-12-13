@@ -14,7 +14,7 @@ Cochez au fur et à mesure (`- [x]`).
 
 ## 📌 Suivi d'avancement (mis à jour au fil de la conversation)
 
-**Dernière mise à jour : 17 novembre 2026 (parcours live testé ; 96 tests passent ; validation webcam partielle)**
+**Dernière mise à jour : 13 décembre 2026 (code formaté black, requirements figé, 96 tests passent, pipeline mock complet validé)**
 
 - **Fait :** MRL téléchargé (84 898 images, 37 sujets). Split par sujet refait avec tirage optimisé : 25 / 7 / 5 sujets (train / val / test), 69 / 16 / 15 % des images, lunettes à 28 % dans les trois, fermés à 46 / 61 / 50 %.
 - **Constats sur les images :** yeux **recadrés**, niveaux de gris, carrés de 67 à 88 px de côté ; `closed = 1` correspond bien à l'œil fermé (`CLOSED_VALUE = 0` confirmé). Conséquence : l'EAR ne peut pas être calculé sur les images MRL (MediaPipe veut un visage entier) ; une comparaison fonctionnelle EAR/CNN peut se faire avec le parcours webcam guidé.
@@ -140,7 +140,7 @@ Cochez au fur et à mesure (`- [x]`).
 - [x] 🔀 **M3** : tête tournée et regard vers le bas testés sur webcam ; tableau des événements vidéo facultatif
 
 ### Qualité et gel
-- [ ] 🔴 `black` / `flake8`, docstrings sur chaque fonction publique
+- [x] 🔴 `black` / `flake8`, docstrings sur chaque fonction publique
 - [ ] 🟡 Notebooks nettoyés (ordre d'exécution, sorties conservées)
 - [ ] 🔴 Vérifier que le modèle `eye_cnn.keras` est inclus ou téléchargeable
 - [ ] 🔀 **M4** : gel du code

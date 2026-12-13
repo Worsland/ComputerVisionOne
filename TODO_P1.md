@@ -89,8 +89,8 @@ Cochez au fur et à mesure (`- [x]`).
 - [x] 🔀 **M3** : les exercices de tête tournée et regard vers le bas du parcours guidé déclenchent les états attendus
 
 ### Qualité et gel
-- [ ] 🔴 `black` / `flake8` sur vos fichiers, docstrings sur chaque fonction publique
-- [ ] 🔴 `pip freeze > requirements.txt`
+- [x] 🔴 `black` / `flake8` sur vos fichiers, docstrings sur chaque fonction publique
+- [x] 🔴 `pip freeze > requirements.txt`
 - [ ] 🔴 **Test d'installation sur une machine propre** (clone neuf, `python main.py --source 0`)
 - [ ] 🔀 **M4** : gel du code, plus de nouvelle fonctionnalité
 

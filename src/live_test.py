@@ -6,9 +6,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 try:
-    from .contract import DISTRACTION, NORMAL, SOMNOLENCE, VISAGE_PERDU
+    from .contract import DISTRACTION, SOMNOLENCE, VISAGE_PERDU
 except ImportError:
-    from contract import DISTRACTION, NORMAL, SOMNOLENCE, VISAGE_PERDU
+    from contract import DISTRACTION, SOMNOLENCE, VISAGE_PERDU
 
 
 NO_ALERT = "NO_ALERT"
@@ -37,12 +37,36 @@ class TestStep:
 
 
 TEST_STEPS = (
-    TestStep("normal", "Visage au repos", "Restez face à la caméra, yeux ouverts.", NO_ALERT),
-    TestStep("blink", "Clignements", "Regardez la caméra et clignez naturellement.", NO_ALERT),
-    TestStep("eyes_closed", "Yeux fermés", "Fermez les yeux et gardez-les fermés au moins 3 secondes.", SOMNOLENCE),
-    TestStep("short_glance", "Coup d'œil bref", "Regardez brièvement sur le côté, puis revenez face caméra.", NO_ALERT),
-    TestStep("head_turn", "Tête tournée", "Tournez la tête sur le côté et maintenez la position.", DISTRACTION),
-    TestStep("look_down", "Regard vers le bas", "Baissez le regard ou la tête et maintenez la position.", DISTRACTION),
+    TestStep(
+        "normal", "Visage au repos", "Restez face à la caméra, yeux ouverts.", NO_ALERT
+    ),
+    TestStep(
+        "blink", "Clignements", "Regardez la caméra et clignez naturellement.", NO_ALERT
+    ),
+    TestStep(
+        "eyes_closed",
+        "Yeux fermés",
+        "Fermez les yeux et gardez-les fermés au moins 3 secondes.",
+        SOMNOLENCE,
+    ),
+    TestStep(
+        "short_glance",
+        "Coup d'œil bref",
+        "Regardez brièvement sur le côté, puis revenez face caméra.",
+        NO_ALERT,
+    ),
+    TestStep(
+        "head_turn",
+        "Tête tournée",
+        "Tournez la tête sur le côté et maintenez la position.",
+        DISTRACTION,
+    ),
+    TestStep(
+        "look_down",
+        "Regard vers le bas",
+        "Baissez le regard ou la tête et maintenez la position.",
+        DISTRACTION,
+    ),
 )
 
 
@@ -107,7 +131,10 @@ class LiveTestSession:
             self._states_seen.add(result.state)
             self._face_seen = self._face_seen or result.face_found
 
-        while not self.finished and t_s >= self._step_started + self.current_step.duration_s:
+        while (
+            not self.finished
+            and t_s >= self._step_started + self.current_step.duration_s
+        ):
             self._finish_step("completed")
             if not self.finished:
                 self._step_started = step_end
@@ -159,7 +186,9 @@ class LiveTestSession:
 
     def _append_result(self, row):
         self.results_path.parent.mkdir(parents=True, exist_ok=True)
-        write_header = not self.results_path.exists() or self.results_path.stat().st_size == 0
+        write_header = (
+            not self.results_path.exists() or self.results_path.stat().st_size == 0
+        )
         with self.results_path.open("a", newline="", encoding="utf-8") as file:
             writer = csv.DictWriter(file, fieldnames=RESULT_COLUMNS)
             if write_header:

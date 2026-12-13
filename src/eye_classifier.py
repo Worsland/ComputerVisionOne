@@ -11,6 +11,7 @@ faut pas payer ce coût au démarrage.
 
 Test rapide : `python src/eye_classifier.py`
 """
+
 import cv2
 import numpy as np
 
@@ -34,13 +35,19 @@ def crop_eyes(frame_bgr, landmarks, scale=1.8):
     if landmarks is None:
         return []
     # Une seule conversion en gris pour les deux yeux (le CNN travaille en gris)
-    gris = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2GRAY) if frame_bgr.ndim == 3 else frame_bgr
+    gris = (
+        cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2GRAY)
+        if frame_bgr.ndim == 3
+        else frame_bgr
+    )
     h, w = gris.shape
     crops = []
     for indices in (RIGHT_EYE, LEFT_EYE):
-        pts = landmarks[indices]                       # les 6 points de l'œil, (6, 2)
-        largeur = float(np.linalg.norm(pts[0] - pts[3]))   # p1 -> p4 : coin extérieur -> coin intérieur
-        cx, cy = pts.mean(axis=0)                      # centre de l'œil
+        pts = landmarks[indices]  # les 6 points de l'œil, (6, 2)
+        largeur = float(
+            np.linalg.norm(pts[0] - pts[3])
+        )  # p1 -> p4 : coin extérieur -> coin intérieur
+        cx, cy = pts.mean(axis=0)  # centre de l'œil
         cote = int(round(scale * largeur))
         # Impossible si l'œil est minuscule (visage très loin) ou si son centre sort de l'image
         if cote < 12 or not (0 <= cx < w and 0 <= cy < h):
@@ -53,7 +60,8 @@ def crop_eyes(frame_bgr, landmarks, scale=1.8):
 
 class EyeCNN:
     def __init__(self, model_path="models/eye_cnn.keras"):
-        from tensorflow import keras                     # import ici : voir la note en tête de fichier
+        from tensorflow import keras  # import ici : voir la note en tête de fichier
+
         self.model = keras.models.load_model(model_path)
         # La toute première prédiction est lente (construction du graphe) :
         # on la fait une fois maintenant pour ne pas figer la démo plus tard.
@@ -61,7 +69,7 @@ class EyeCNN:
 
     def closed_prob(self, eye_img):
         """Probabilité (0..1) que CET œil soit fermé. eye_img : image de l'œil, gris ou BGR."""
-        x = preprocess(eye_img)[None]                    # (32, 32, 1) -> (1, 32, 32, 1)
+        x = preprocess(eye_img)[None]  # (32, 32, 1) -> (1, 32, 32, 1)
         # Appel direct du modèle (et non .predict) : bien plus rapide pour une petite entrée
         return float(self.model(x, training=False).numpy()[0, 0])
 
@@ -79,8 +87,14 @@ if __name__ == "__main__":
     lm = np.zeros((478, 2), "float32")
     for indices, cx in ((RIGHT_EYE, 250.0), (LEFT_EYE, 390.0)):
         # p1..p6 d'un œil large de 60 px, centré en (cx, 200)
-        lm[indices] = [[cx - 30, 200], [cx - 10, 190], [cx + 10, 190],
-                       [cx + 30, 200], [cx + 10, 210], [cx - 10, 210]]
+        lm[indices] = [
+            [cx - 30, 200],
+            [cx - 10, 190],
+            [cx + 10, 190],
+            [cx + 30, 200],
+            [cx + 10, 210],
+            [cx - 10, 210],
+        ]
     crops = crop_eyes(frame, lm)
     assert len(crops) == 2 and crops[0].shape == (108, 108), [c.shape for c in crops]
     assert crop_eyes(frame, None) == []
@@ -89,14 +103,22 @@ if __name__ == "__main__":
     # ---- Test 2 : le CNN sur de vraies images du jeu de test MRL (ouvert, puis fermé)
     import os
     import pandas as pd
-    if os.path.exists("models/eye_cnn.keras") and os.path.exists("data/processed/splits.csv"):
+
+    if os.path.exists("models/eye_cnn.keras") and os.path.exists(
+        "data/processed/splits.csv"
+    ):
         df = pd.read_csv("data/processed/splits.csv")
         df = df[df.split == "test"]
         cnn = EyeCNN("models/eye_cnn.keras")
         for etat, nom in ((0, "ouverts"), (1, "fermés")):
-            imgs = [cv2.imread(p, cv2.IMREAD_GRAYSCALE) for p in df[df.closed == etat].sample(50, random_state=0).path]
+            imgs = [
+                cv2.imread(p, cv2.IMREAD_GRAYSCALE)
+                for p in df[df.closed == etat].sample(50, random_state=0).path
+            ]
             probs = cnn.closed_prob_many(imgs)
-            print(f"yeux {nom} : P(fermé) moyenne = {np.mean(probs):.2f}  (attendu : "
-                  f"{'proche de 0' if etat == 0 else 'proche de 1'})")
+            print(
+                f"yeux {nom} : P(fermé) moyenne = {np.mean(probs):.2f}  (attendu : "
+                f"{'proche de 0' if etat == 0 else 'proche de 1'})"
+            )
     else:
         print("models/eye_cnn.keras ou splits.csv introuvable : test du CNN ignoré")

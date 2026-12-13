@@ -39,10 +39,16 @@ class LandmarkDetector:
             raise ValueError("frame_bgr doit être une image BGR non vide")
         if frame_bgr.dtype != np.uint8:
             raise TypeError("frame_bgr doit être de type uint8")
-        if isinstance(t_ms, bool) or not isinstance(t_ms, (int, np.integer)) or t_ms < 0:
+        if (
+            isinstance(t_ms, bool)
+            or not isinstance(t_ms, (int, np.integer))
+            or t_ms < 0
+        ):
             raise ValueError("t_ms doit être un entier positif ou nul")
         if self._last_timestamp_ms is not None and t_ms <= self._last_timestamp_ms:
-            raise ValueError("les horodatages MediaPipe doivent être strictement croissants")
+            raise ValueError(
+                "les horodatages MediaPipe doivent être strictement croissants"
+            )
 
         from mediapipe import Image, ImageFormat
 
@@ -56,8 +62,12 @@ class LandmarkDetector:
 
         face = result.face_landmarks[0]
         if len(face) != N_LANDMARKS:
-            raise ValueError(f"MediaPipe a renvoyé {len(face)} landmarks, {N_LANDMARKS} attendus")
-        landmarks = np.array([(point.x * width, point.y * height) for point in face], dtype=np.float32)
+            raise ValueError(
+                f"MediaPipe a renvoyé {len(face)} landmarks, {N_LANDMARKS} attendus"
+            )
+        landmarks = np.array(
+            [(point.x * width, point.y * height) for point in face], dtype=np.float32
+        )
         if not np.isfinite(landmarks).all():
             raise ValueError("MediaPipe a renvoyé des coordonnées non finies")
         return landmarks

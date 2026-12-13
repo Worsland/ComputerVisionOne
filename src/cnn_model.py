@@ -7,8 +7,8 @@ Le prétraitement `preprocess` est volontairement défini ICI, une seule fois :
 si l'entraînement et la démo ne préparaient pas les images exactement de la
 même façon, le CNN serait bon en test et mauvais en direct.
 """
+
 import cv2
-import numpy as np
 from tensorflow import keras
 from tensorflow.keras import layers
 
@@ -41,20 +41,22 @@ def build_model(size=SIZE, dropout=0.4, augment=False):
         blocs += [
             layers.RandomRotation(0.04),  # rotation aléatoire d'environ +/- 14 degrés
             layers.RandomBrightness(0.2, value_range=(0.0, 1.0)),  # luminosité +/- 20 %
-            layers.RandomContrast(0.2),   # contraste aléatoire
+            layers.RandomContrast(0.2),  # contraste aléatoire
         ]
 
     blocs += [
         # --- 3 blocs Conv + MaxPool : de plus en plus de filtres, image de plus en plus petite
-        layers.Conv2D(16, 3, activation="relu"),  # 16 filtres 3x3 : bords, courbe de la paupière
-        layers.MaxPooling2D(),                    # divise la taille par 2
+        layers.Conv2D(
+            16, 3, activation="relu"
+        ),  # 16 filtres 3x3 : bords, courbe de la paupière
+        layers.MaxPooling2D(),  # divise la taille par 2
         layers.Conv2D(32, 3, activation="relu"),  # motifs plus complexes
         layers.MaxPooling2D(),
         layers.Conv2D(64, 3, activation="relu"),
         layers.MaxPooling2D(),
         # --- tête de classification
-        layers.Flatten(),                         # aplatit la carte 2x2x64 en 256 nombres
-        layers.Dropout(dropout),                  # éteint 40 % des neurones (anti-surapprentissage)
+        layers.Flatten(),  # aplatit la carte 2x2x64 en 256 nombres
+        layers.Dropout(dropout),  # éteint 40 % des neurones (anti-surapprentissage)
         layers.Dense(64, activation="relu"),
         # Sortie : probabilité que l'œil soit FERMÉ (étiquette closed = 1)
         layers.Dense(1, activation="sigmoid"),

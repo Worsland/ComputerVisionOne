@@ -1,7 +1,7 @@
 # ✅ TODO : Détection de somnolence et de distraction du conducteur
 
 **Organisation actuelle :** le travail P1 et P2 est réalisé par la même personne. Dans ce suivi, A correspond à P1, B à P2 et C à l'intégration ; les derniers contrôles webcam portent sur la tête tournée et la fiabilité des angles.
-**Dernière mise à jour : 17 novembre 2026.** Le pipeline, le classifieur et le parcours live guidé sont implémentés ; les 96 tests passent. Les parcours live guidés EAR et CNN ont été refaits et fonctionnent ; FPS mesuré de 50 à 75.
+**Dernière mise à jour : 13 décembre 2026.** Le pipeline, le classifieur et le parcours live guidé sont implémentés ; les 96 tests passent. Les parcours live guidés EAR et CNN ont été refaits et fonctionnent ; FPS mesuré de 50 à 75. **Code formaté (black), requirements figé, tests mock complets validés.**
 
 **Légende des rôles :**
 **A** = vision classique : prétraitement, landmarks, EAR/MAR, pose de la tête, seuils ·
@@ -201,9 +201,9 @@ Une seule personne porte actuellement les responsabilités P1 et P2 ; les rôles
 - [ ] 🔴 **A + B + C** : compiler les résultats `PASS` / `FAIL` par exercice et par mode après les essais webcam
 
 ### Qualité du code (Tous, chacun sur ses modules)
-- [ ] 🔴 Passer `black` / `flake8` (outils absents du venv lors de la dernière vérification)
-- [ ] 🔴 Docstrings et commentaires sur chaque fonction publique
-- [ ] 🔴 **C** : vérifier et figer `requirements.txt` (`pip freeze`)
+- [x] 🔴 Passer `black` / `flake8` (outils absents du venv lors de la dernière vérification)
+- [x] 🔴 Docstrings et commentaires sur chaque fonction publique
+- [x] 🔴 **C** : vérifier et figer `requirements.txt` (`pip freeze`)
 - [ ] 🔴 **A** : tester l'installation sur une machine propre
 - [ ] 🔴 **B** : vérifier que `python main.py --source 0 --guided-test` marche depuis un clone neuf (essai webcam réel requis)
 - [ ] 🟡 **B** : nettoyer les notebooks (ordre d'exécution, sorties conservées)

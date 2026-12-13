@@ -40,9 +40,24 @@ def test_preprocess_applique_clahe_sur_une_frame_bgr():
         (np.zeros((0, 10, 3), dtype=np.uint8), {}, ValueError, "vide"),
         (np.zeros((10, 10, 3), dtype=np.float32), {}, TypeError, "uint8"),
         (np.zeros((10, 10, 3), dtype=np.uint8), {"width": 0}, ValueError, "width"),
-        (np.zeros((10, 10, 3), dtype=np.uint8), {"denoise": "median"}, ValueError, "denoise"),
-        (np.zeros((10, 10, 3), dtype=np.uint8), {"clahe_clip": 0}, ValueError, "clahe_clip"),
-        (np.zeros((10, 10, 3), dtype=np.uint8), {"clahe_grid": 0}, ValueError, "clahe_grid"),
+        (
+            np.zeros((10, 10, 3), dtype=np.uint8),
+            {"denoise": "median"},
+            ValueError,
+            "denoise",
+        ),
+        (
+            np.zeros((10, 10, 3), dtype=np.uint8),
+            {"clahe_clip": 0},
+            ValueError,
+            "clahe_clip",
+        ),
+        (
+            np.zeros((10, 10, 3), dtype=np.uint8),
+            {"clahe_grid": 0},
+            ValueError,
+            "clahe_grid",
+        ),
     ],
 )
 def test_preprocess_rejette_les_entrees_invalides(frame, kwargs, error, message):

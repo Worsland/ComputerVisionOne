@@ -77,7 +77,9 @@ def test_video_time_repare_les_timestamps_absents_ou_repetees():
     assert app._video_time(capture, 1, 25.0, 0.25) == 0.29
 
 
-def test_main_lance_et_libere_les_composants_sur_une_source_factice(tmp_path, monkeypatch):
+def test_main_lance_et_libere_les_composants_sur_une_source_factice(
+    tmp_path, monkeypatch
+):
     config = tmp_path / "config.yaml"
     config.write_text("preprocessing:\n  clahe: true\n", encoding="utf-8")
     event_log = tmp_path / "events.csv"
@@ -90,6 +92,7 @@ def test_main_lance_et_libere_les_composants_sur_une_source_factice(tmp_path, mo
     monkeypatch.setattr(app.cv2, "waitKey", lambda delay: ord("q"))
     monkeypatch.setattr(app.cv2, "destroyAllWindows", lambda: None)
     monkeypatch.setattr(app, "draw", lambda frame, result, cfg: frame)
+
     def create_pipeline(cfg, mode):
         pipeline_instances.append(_FakePipeline(cfg, mode))
         return pipeline_instances[-1]

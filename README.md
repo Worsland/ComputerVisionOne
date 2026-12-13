@@ -326,6 +326,8 @@ pytest           # optionnel
 
 Le pipeline, la boucle principale, le détecteur MediaPipe, les modes EAR/CNN et la machine à états sont implémentés et validés. Les tests automatiques passent (96 tests) et les scénarios factices couvrent l'interface ainsi que l'évaluation événementielle. Les parcours live guidés ont été refaits en modes EAR et CNN : les essais webcam fonctionnent correctement, y compris la pose de la tête (tête tournée, regard vers le bas). Le FPS mesuré en direct est de 50 à 75 FPS (objectif : au moins 15). Ces essais restent des vérifications fonctionnelles indicatives (une personne, une webcam), pas des mesures de F1 ou de rappel. Les résultats sont dans `reports/data/`. La touche `c` affiche encore un message ; la calibration interactive n'est pas implémentée (extension).
 
+**Qualité du code** : formaté avec `black`, vérifié avec `flake8` (ignorant E402/E203 faux positifs), `requirements.txt` figé via `pip freeze`. Le pipeline mock complet est validé :
+
 ```bash
 python tools/mock_results.py --check
 python -m pytest tests -q

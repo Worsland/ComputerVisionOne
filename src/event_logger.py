@@ -4,7 +4,6 @@ import csv
 from datetime import datetime, timezone
 from pathlib import Path
 
-
 EVENT_COLUMNS = (
     "timestamp_utc",
     "t_s",
@@ -44,7 +43,9 @@ class EventLogger:
         if timestamp.tzinfo is None or timestamp.utcoffset() is None:
             raise ValueError("timestamp_utc doit inclure un fuseau horaire")
         row = {
-            "timestamp_utc": timestamp.astimezone(timezone.utc).isoformat().replace("+00:00", "Z"),
+            "timestamp_utc": timestamp.astimezone(timezone.utc)
+            .isoformat()
+            .replace("+00:00", "Z"),
             "t_s": result.t_s,
             "event_type": "+".join(event_types),
             "state": result.state,

@@ -19,6 +19,7 @@ Les 6 règles à retenir
        comme l'étiquette `closed` du jeu MRL.
     6. Les états sont les chaînes de STATES, jamais des nombres.
 """
+
 from dataclasses import dataclass
 from typing import Optional
 
@@ -104,34 +105,44 @@ KEYS = {"q": "quitter", "m": "basculer EAR / CNN", "c": "calibration"}
 @dataclass
 class FrameResult:
     """Tout ce que ui.draw et l'export ont besoin de savoir sur UNE frame."""
-    t_s: float                              # temps depuis le début de la vidéo, en secondes
+
+    t_s: float  # temps depuis le début de la vidéo, en secondes
     face_found: bool = False
-    state: str = NORMAL                     # une valeur de STATES
+    state: str = NORMAL  # une valeur de STATES
     landmarks: Optional[np.ndarray] = None  # (478, 2) ou None
     # --- indicateurs bruts (None = indisponible)
     ear: Optional[float] = None
     mar: Optional[float] = None
-    yaw: Optional[float] = None             # degrés
+    yaw: Optional[float] = None  # degrés
     pitch: Optional[float] = None
     roll: Optional[float] = None
-    cnn_prob: Optional[float] = None        # P(fermé) moyenne des deux yeux ; None en mode "ear"
+    cnn_prob: Optional[float] = (
+        None  # P(fermé) moyenne des deux yeux ; None en mode "ear"
+    )
     # --- indicateurs temporels (calculés par state_machine.py)
-    eyes_closed: Optional[bool] = None      # décision lissée de la frame
-    closed_duration_s: float = 0.0          # durée de fermeture continue en cours
-    perclos: Optional[float] = None         # 0..1 sur la fenêtre cfg timing.perclos_window_s
+    eyes_closed: Optional[bool] = None  # décision lissée de la frame
+    closed_duration_s: float = 0.0  # durée de fermeture continue en cours
+    perclos: Optional[float] = None  # 0..1 sur la fenêtre cfg timing.perclos_window_s
     blink_count_per_min: int = 0
     blink_mean_duration_s: Optional[float] = None
     yawning: bool = False
-    yawns_per_min: int = 0                  # bâillements confirmés sur les 60 dernières secondes
+    yawns_per_min: int = 0  # bâillements confirmés sur les 60 dernières secondes
     # --- système
-    mode: str = "ear"                       # mode utilisé pour la décision
+    mode: str = "ear"  # mode utilisé pour la décision
     fps: float = 0.0
 
 
 # ===================================================================== 5. Fichiers CSV
 # 5.1 Annotations des vidéos maison (README 5)
 ANNOTATION_COLUMNS = ("debut_s", "fin_s", "type")
-EVENT_TYPES = ("yeux_fermes", "baillement", "hochement", "tete_cote", "regard_bas", "retro")
+EVENT_TYPES = (
+    "yeux_fermes",
+    "baillement",
+    "hochement",
+    "tete_cote",
+    "regard_bas",
+    "retro",
+)
 # État qu'une alerte doit produire pour « détecter » chaque type d'événement.
 # None = pas d'état : le bâillement est un indice (FrameResult.yawning), il
 # s'évalue à part (rappel et fausses détections par minute).
@@ -147,17 +158,35 @@ EVENT_TO_STATE = {
 # `state` et `yawning` servent à l'évaluation du système complet (evaluate_events.py) ;
 # les autres colonnes servent à la comparaison EAR / CNN. Un fichier par mode
 # (frame_scores_ear.csv, frame_scores_cnn.csv...) : `state` dépend du mode choisi.
-FRAME_SCORES_COLUMNS = ("video", "frame", "t_s", "face_found", "ear", "cnn_prob", "mar", "yaw", "pitch",
-                        "state", "yawning")
+FRAME_SCORES_COLUMNS = (
+    "video",
+    "frame",
+    "t_s",
+    "face_found",
+    "ear",
+    "cnn_prob",
+    "mar",
+    "yaw",
+    "pitch",
+    "state",
+    "yawning",
+)
 
 
 def frame_scores_row(video: str, frame_idx: int, r: FrameResult) -> dict:
     """Une ligne de frame_scores.csv à partir d'un FrameResult (None -> case vide)."""
     return {
-        "video": video, "frame": frame_idx, "t_s": round(r.t_s, 4),
-        "face_found": int(r.face_found), "ear": r.ear, "cnn_prob": r.cnn_prob,
-        "mar": r.mar, "yaw": r.yaw, "pitch": r.pitch,
-        "state": r.state, "yawning": int(r.yawning),
+        "video": video,
+        "frame": frame_idx,
+        "t_s": round(r.t_s, 4),
+        "face_found": int(r.face_found),
+        "ear": r.ear,
+        "cnn_prob": r.cnn_prob,
+        "mar": r.mar,
+        "yaw": r.yaw,
+        "pitch": r.pitch,
+        "state": r.state,
+        "yawning": int(r.yawning),
     }
 
 
@@ -171,7 +200,10 @@ def check_result(r: FrameResult) -> None:
     """
     assert r.state in STATES, f"état inconnu : {r.state!r}"
     if r.landmarks is not None:
-        assert r.landmarks.shape == (N_LANDMARKS, 2), f"landmarks : forme {r.landmarks.shape}"
+        assert r.landmarks.shape == (
+            N_LANDMARKS,
+            2,
+        ), f"landmarks : forme {r.landmarks.shape}"
     if not r.face_found:
         assert r.landmarks is None, "face_found=False mais des landmarks sont fournis"
     for nom in ("cnn_prob", "perclos"):
@@ -187,6 +219,14 @@ def check_result(r: FrameResult) -> None:
 if __name__ == "__main__":
     # Auto-test minimal : `python src/contract.py`
     check_result(FrameResult(t_s=0.0))
-    check_result(FrameResult(t_s=1.0, face_found=True, landmarks=np.zeros((N_LANDMARKS, 2), "float32"),
-                             ear=0.27, cnn_prob=0.03, state=NORMAL))
+    check_result(
+        FrameResult(
+            t_s=1.0,
+            face_found=True,
+            landmarks=np.zeros((N_LANDMARKS, 2), "float32"),
+            ear=0.27,
+            cnn_prob=0.03,
+            state=NORMAL,
+        )
+    )
     print("contrat OK ; colonnes frame_scores :", FRAME_SCORES_COLUMNS)

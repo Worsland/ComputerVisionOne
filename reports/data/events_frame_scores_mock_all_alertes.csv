@@ -1,0 +1,4 @@
+groupe,alerte,evenements,detectes,manques,alertes,fausses,rappel,precision,f1,fausses_par_min,delai_moyen_s,delai_median_s,delai_max_s
+TOUS,somnolence,1,1,0,1,0,1.0,1.0,1.0,0.0,2.0,2.0,2.0
+TOUS,distraction,2,2,0,2,0,1.0,1.0,1.0,0.0,2.0,2.0,2.0
+TOUS,baillement,1,1,0,1,0,1.0,1.0,1.0,0.0,1.4667,1.4667,1.4667

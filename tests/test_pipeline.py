@@ -9,7 +9,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import mock_results
-from contract import DISTRACTION, NORMAL, SOMNOLENCE, VISAGE_PERDU, check_result
+from contract import NORMAL, SOMNOLENCE, VISAGE_PERDU, check_result
 from pipeline import Pipeline
 
 
@@ -92,7 +92,9 @@ def test_pipeline_perte_de_visage_est_geree_sans_exception():
 def test_pipeline_mode_both_calcule_ear_et_cnn_mais_decide_par_ear():
     landmarks = mock_results.fake_landmarks(ear=0.1, mar=0.3)
     cnn = _FakeEyeCNN([0.8, 0.6])
-    pipeline = Pipeline(_config(), mode="both", detector=_FakeDetector(landmarks), eye_cnn=cnn)
+    pipeline = Pipeline(
+        _config(), mode="both", detector=_FakeDetector(landmarks), eye_cnn=cnn
+    )
 
     first = pipeline.process(_frame(), 0.0)
     second = pipeline.process(_frame(), 2.0)
@@ -105,7 +107,9 @@ def test_pipeline_mode_both_calcule_ear_et_cnn_mais_decide_par_ear():
 def test_pipeline_mode_cnn_decide_sur_probabilite_et_peut_changer_de_mode():
     landmarks = mock_results.fake_landmarks(ear=0.3, mar=0.3)
     cnn = _FakeEyeCNN([0.9, 0.9])
-    pipeline = Pipeline(_config(), mode="cnn", detector=_FakeDetector(landmarks), eye_cnn=cnn)
+    pipeline = Pipeline(
+        _config(), mode="cnn", detector=_FakeDetector(landmarks), eye_cnn=cnn
+    )
 
     first = pipeline.process(_frame(), 0.0)
     second = pipeline.process(_frame(), 2.0)

@@ -11,7 +11,9 @@ from scripts import download_models
 
 
 def test_download_model_ecrit_les_octets_recus(tmp_path, monkeypatch):
-    monkeypatch.setattr(download_models, "urlopen", lambda *args, **kwargs: BytesIO(b"model data"))
+    monkeypatch.setattr(
+        download_models, "urlopen", lambda *args, **kwargs: BytesIO(b"model data")
+    )
     output = tmp_path / "models" / "face.task"
 
     result = download_models.download_model(output)
@@ -30,7 +32,9 @@ def test_download_model_ne_remplace_pas_un_fichier_sans_force(tmp_path):
     assert output.read_bytes() == b"existing"
 
 
-def test_download_model_nettoie_le_fichier_temporaire_en_cas_d_erreur(tmp_path, monkeypatch):
+def test_download_model_nettoie_le_fichier_temporaire_en_cas_d_erreur(
+    tmp_path, monkeypatch
+):
     def fail(*args, **kwargs):
         raise OSError("network unavailable")
 

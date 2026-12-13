@@ -3,6 +3,7 @@
 Exemple :
     python src/calibrate_threshold.py --target-recall 0.97
 """
+
 import argparse
 from pathlib import Path
 

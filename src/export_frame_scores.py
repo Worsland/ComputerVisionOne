@@ -9,6 +9,7 @@ Un fichier par mode : la colonne `state` dépend du mode (EAR ou CNN) qui décid
 Le fichier `<out>_fps.csv` donne la vitesse de traitement de chaque vidéo (pour comparer les FPS).
 Le temps `t_s` vient du numéro de frame / fps de la vidéo, pas de l'horloge : le résultat est reproductible.
 """
+
 import argparse
 import csv
 import sys
@@ -29,14 +30,18 @@ EXTENSIONS_VIDEO = (".mp4", ".avi", ".mov", ".mkv")
 def frames_video(chemin, cfg, mode):
     """Génère (numéro de frame, FrameResult, secondes de calcul) pour une vidéo réelle."""
     try:
-        from pipeline import Pipeline          # écrit par P1
+        from pipeline import Pipeline  # écrit par P1
     except ImportError as e:
-        sys.exit(f"src/pipeline.py (P1) introuvable ou en erreur : {e}\nUtilisez --mock pour tester sans lui.")
+        sys.exit(
+            f"src/pipeline.py (P1) introuvable ou en erreur : {e}\nUtilisez --mock pour tester sans lui."
+        )
     # Un NOUVEAU pipeline par vidéo : sinon la machine à états et le suivi du visage
     # garderaient la mémoire de la vidéo précédente.
     pipe = Pipeline(cfg, mode=mode)
     cap = cv2.VideoCapture(str(chemin))
-    fps = cap.get(cv2.CAP_PROP_FPS) or 30.0       # certaines webcams n'indiquent pas leur fps
+    fps = (
+        cap.get(cv2.CAP_PROP_FPS) or 30.0
+    )  # certaines webcams n'indiquent pas leur fps
     i = 0
     while True:
         ok, frame = cap.read()
@@ -55,8 +60,16 @@ def main(argv=None):
     ap.add_argument("--out", required=True)
     ap.add_argument("--mode", default="both", choices=["ear", "cnn", "both"])
     ap.add_argument("--config", default="configs/config.yaml")
-    ap.add_argument("--no-clahe", action="store_true", help="désactive le CLAHE (étude de robustesse)")
-    ap.add_argument("--mock", action="store_true", help="utilise tools/mock_results.py au lieu de vraies vidéos")
+    ap.add_argument(
+        "--no-clahe",
+        action="store_true",
+        help="désactive le CLAHE (étude de robustesse)",
+    )
+    ap.add_argument(
+        "--mock",
+        action="store_true",
+        help="utilise tools/mock_results.py au lieu de vraies vidéos",
+    )
     args = ap.parse_args(argv)
 
     out = Path(args.out)
@@ -66,19 +79,36 @@ def main(argv=None):
     # Liste de (nom de la source, générateur de frames)
     if args.mock:
         import mock_results as mock
-        sources = [("mock_" + nom, ((i, r, 0.0) for i, r in enumerate(mock.make_sequence(nom, mode=args.mode))))
-                   for nom in mock.SCENARIOS]
+
+        sources = [
+            (
+                "mock_" + nom,
+                (
+                    (i, r, 0.0)
+                    for i, r in enumerate(mock.make_sequence(nom, mode=args.mode))
+                ),
+            )
+            for nom in mock.SCENARIOS
+        ]
     else:
         cfg = yaml.safe_load(open(args.config, encoding="utf-8"))
         if args.no_clahe:
             cfg.setdefault("preprocessing", {})["clahe"] = False
-        videos = sorted(v for v in Path(args.videos).iterdir() if v.suffix.lower() in EXTENSIONS_VIDEO)
+        videos = sorted(
+            v
+            for v in Path(args.videos).iterdir()
+            if v.suffix.lower() in EXTENSIONS_VIDEO
+        )
         if not videos:
             sys.exit(f"aucune vidéo dans {args.videos}")
         sources = [(v.stem, frames_video(v, cfg, args.mode)) for v in videos]
 
-    with open(out, "w", newline="", encoding="utf-8") as f, open(fps_path, "w", newline="", encoding="utf-8") as g:
-        w = csv.DictWriter(f, fieldnames=FRAME_SCORES_COLUMNS)   # None s'écrit comme une case vide
+    with open(out, "w", newline="", encoding="utf-8") as f, open(
+        fps_path, "w", newline="", encoding="utf-8"
+    ) as g:
+        w = csv.DictWriter(
+            f, fieldnames=FRAME_SCORES_COLUMNS
+        )  # None s'écrit comme une case vide
         w.writeheader()
         wf = csv.writer(g)
         wf.writerow(["video", "frames", "secondes_calcul", "fps_traitement"])
@@ -89,7 +119,10 @@ def main(argv=None):
                 n, calcul = n + 1, calcul + dt
             fps_t = n / calcul if calcul else float("nan")
             wf.writerow([nom, n, round(calcul, 2), round(fps_t, 1)])
-            print(f"{nom:35s} {n:6d} frames" + (f"  {fps_t:5.1f} FPS de traitement" if calcul else ""))
+            print(
+                f"{nom:35s} {n:6d} frames"
+                + (f"  {fps_t:5.1f} FPS de traitement" if calcul else "")
+            )
     print("écrit :", out, "et", fps_path)
 
 

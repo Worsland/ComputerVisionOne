@@ -61,7 +61,9 @@ class Pipeline:
             raise ValueError("t_s doit être un nombre fini positif ou nul")
         t_s = float(t_s)
         if self._last_t_s is not None and t_s <= self._last_t_s:
-            raise ValueError("les horodatages du pipeline doivent être strictement croissants")
+            raise ValueError(
+                "les horodatages du pipeline doivent être strictement croissants"
+            )
 
         started = time.perf_counter()
         width = self._preprocessing.get("width", 640)
@@ -99,7 +101,11 @@ class Pipeline:
 
         if landmarks is not None:
             result.ear = float(
-                (eye_aspect_ratio(landmarks[RIGHT_EYE]) + eye_aspect_ratio(landmarks[LEFT_EYE])) / 2.0
+                (
+                    eye_aspect_ratio(landmarks[RIGHT_EYE])
+                    + eye_aspect_ratio(landmarks[LEFT_EYE])
+                )
+                / 2.0
             )
             result.mar = mouth_aspect_ratio(
                 landmarks[MOUTH["top"]],
@@ -132,7 +138,9 @@ class Pipeline:
                     scale=self._cnn_config.get("crop_scale", 1.8),
                 )
                 if crops:
-                    result.cnn_prob = float(np.mean(self._eye_cnn.closed_prob_many(crops)))
+                    result.cnn_prob = float(
+                        np.mean(self._eye_cnn.closed_prob_many(crops))
+                    )
 
         result = self._state_machine.update(result)
         elapsed = time.perf_counter() - started

@@ -5,7 +5,9 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 
-def _validated_points(points: ArrayLike, shape: tuple[int, ...], name: str) -> NDArray[np.float64]:
+def _validated_points(
+    points: ArrayLike, shape: tuple[int, ...], name: str
+) -> NDArray[np.float64]:
     """Convertit et valide un groupe de points 2D."""
     array = np.asarray(points, dtype=np.float64)
     if array.shape != shape:
@@ -21,11 +23,15 @@ def eye_aspect_ratio(pts: ArrayLike) -> float:
     horizontal = 2.0 * np.linalg.norm(points[0] - points[3])
     if horizontal == 0:
         raise ValueError("les coins de l'œil doivent être distincts")
-    vertical = np.linalg.norm(points[1] - points[5]) + np.linalg.norm(points[2] - points[4])
+    vertical = np.linalg.norm(points[1] - points[5]) + np.linalg.norm(
+        points[2] - points[4]
+    )
     return float(vertical / horizontal)
 
 
-def mouth_aspect_ratio(top: ArrayLike, bottom: ArrayLike, left: ArrayLike, right: ArrayLike) -> float:
+def mouth_aspect_ratio(
+    top: ArrayLike, bottom: ArrayLike, left: ArrayLike, right: ArrayLike
+) -> float:
     """Calcule le MAR à partir des lèvres internes et des coins de la bouche."""
     top_point = _validated_points(top, (2,), "top")
     bottom_point = _validated_points(bottom, (2,), "bottom")
@@ -67,8 +73,14 @@ def head_pose(
     Retourne `None` si solvePnP ne peut pas estimer une pose valide.
     """
     points = np.asarray(landmarks, dtype=np.float64)
-    if points.ndim != 2 or points.shape[1] != 2 or points.shape[0] <= int(_POSE_LANDMARKS.max()):
-        raise ValueError("landmarks doit avoir la forme (N, 2) et contenir les indices de pose")
+    if (
+        points.ndim != 2
+        or points.shape[1] != 2
+        or points.shape[0] <= int(_POSE_LANDMARKS.max())
+    ):
+        raise ValueError(
+            "landmarks doit avoir la forme (N, 2) et contenir les indices de pose"
+        )
     if not np.isfinite(points).all():
         raise ValueError("landmarks doit contenir uniquement des coordonnées finies")
     if len(frame_shape) < 2:

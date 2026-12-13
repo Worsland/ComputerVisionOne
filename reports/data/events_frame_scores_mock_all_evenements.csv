@@ -1,0 +1,5 @@
+groupe,type,evenements,detectes,rappel,delai_moyen_s,delai_max_s
+TOUS,baillement,1,1,1.0,1.4667,1.4667
+TOUS,regard_bas,1,1,1.0,2.0,2.0
+TOUS,tete_cote,1,1,1.0,2.0,2.0
+TOUS,yeux_fermes,1,1,1.0,2.0,2.0
