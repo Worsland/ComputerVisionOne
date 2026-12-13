@@ -55,8 +55,12 @@ class Pipeline:
         self.mode = mode
         self._state_machine.reset()
 
-    def process(self, frame_bgr, t_s):
-        """Traite une frame à l'instant `t_s` (secondes depuis le début)."""
+    def process(self, frame_bgr, t_s, *, instant=False):
+        """Traite une frame à l'instant `t_s` (secondes depuis le début).
+
+        Si `instant=True`, bypass la machine à états et décide sur les seuils bruts
+        (utile pour images uniques sans continuité temporelle).
+        """
         if not isinstance(t_s, (int, float)) or not math.isfinite(t_s) or t_s < 0:
             raise ValueError("t_s doit être un nombre fini positif ou nul")
         t_s = float(t_s)
@@ -142,7 +146,40 @@ class Pipeline:
                         np.mean(self._eye_cnn.closed_prob_many(crops))
                     )
 
-        result = self._state_machine.update(result)
+        if instant:
+            # Décision instantanée sans machine à états
+            ear_th = self.cfg.get("ear", {}).get("threshold", 0.21)
+            mar_th = self.cfg.get("mar", {}).get("threshold", 0.6)
+            yaw_max = self.cfg.get("head_pose", {}).get("yaw_max_deg", 30.0)
+            pitch_min = self.cfg.get("head_pose", {}).get("pitch_min_deg", -20.0)
+            cnn_th = self.cfg.get("cnn", {}).get("threshold", 0.5)
+
+            eyes_closed = False
+            if self.mode == "cnn" and result.cnn_prob is not None:
+                eyes_closed = result.cnn_prob > cnn_th
+            elif self.mode in {"ear", "both"} and result.ear is not None:
+                eyes_closed = result.ear < ear_th
+
+            yawning = result.mar is not None and result.mar > mar_th
+            distracted = (
+                (result.yaw is not None and abs(result.yaw) > yaw_max)
+                or (result.pitch is not None and result.pitch < pitch_min)
+            )
+
+            if eyes_closed:
+                result.state = "SOMNOLENCE_SUSPECTEE"
+            elif distracted:
+                result.state = "DISTRACTION_SUSPECTEE"
+            elif yawning:
+                result.state = "NORMAL"  # bâillement = indice, pas alerte directe
+            else:
+                result.state = "NORMAL"
+
+            result.eyes_closed = eyes_closed
+            result.yawning = yawning
+        else:
+            result = self._state_machine.update(result)
+
         elapsed = time.perf_counter() - started
         result.fps = 1.0 / elapsed if elapsed > 0 else 0.0
         self._last_t_s = t_s
