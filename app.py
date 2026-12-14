@@ -20,6 +20,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 
 from pipeline import Pipeline
+from preprocessing import preprocess
 from ui import draw
 from contract import FrameResult
 
@@ -378,8 +379,12 @@ function showVideoResult(data) {
   if (data.annotated_video) {
     videoPlayer.src = 'data:video/mp4;base64,' + data.annotated_video;
     videoContainer.style.display = 'block';
+    // La version annotée remplace l'aperçu original (sans cadres)
+    resultVideo.pause();
+    resultVideo.style.display = 'none';
   } else {
     videoContainer.style.display = 'none';
+    resultVideo.style.display = 'block';
   }
   
   // Draw charts if frame_results available
@@ -485,6 +490,24 @@ function getStateClass(state) {
 def too_large(_e):
     return jsonify({'error': f'Fichier trop volumineux (max {MAX_UPLOAD_MB} Mo)'}), 413
 
+def draw_result(frame_bgr, result):
+    """Dessine sur la frame de référence, comme le pipeline la calcule.
+
+    Les landmarks sont exprimés dans l'image redimensionnée (contract.py,
+    règle 1) : dessiner sur l'originale décalerait les cadres.
+    """
+    pp = CFG.get('preprocessing', {})
+    reference = preprocess(
+        frame_bgr,
+        use_clahe=False,
+        width=pp.get('width', 640),
+        denoise=pp.get('denoise', 'gaussian'),
+        clahe_clip=pp.get('clahe_clip', 2.0),
+        clahe_grid=pp.get('clahe_grid', 8),
+    )
+    return draw(reference.copy(), result, CFG)
+
+
 def _num(value):
     """Convertit les types NumPy en float JSON (None si absent ou non fini)."""
     if value is None:
@@ -582,7 +605,7 @@ def process_image():
     pipe = make_pipeline(mode)
     try:
         result = pipe.process(frame, 0.0, instant=True)
-        annotated = draw(frame.copy(), result, CFG)
+        annotated = draw_result(frame, result)
     finally:
         close_pipeline(pipe)
     img_b64 = _frame_to_base64(annotated)
@@ -679,7 +702,7 @@ def process_video():
             })
             
             if return_annotated and processed < int(fps * MAX_ANNOTATED_S):
-                annotated = draw(frame.copy(), result, CFG)
+                annotated = draw_result(frame, result)
                 if writer is None:
                     fd, raw_path = tempfile.mkstemp(suffix='.mp4')
                     os.close(fd)
